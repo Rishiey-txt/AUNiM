@@ -1,0 +1,67 @@
+import 'package:aunim/core/theme.dart';
+import 'package:aunim/features/patient/settings_page.dart';
+import 'package:aunim/l10n/app_localizations.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+Widget _wrap(Widget child, {Locale locale = const Locale('en')}) => ProviderScope(
+      child: MaterialApp(
+        theme: buildTheme(brightness: Brightness.light, patient: true),
+        locale: locale,
+        supportedLocales: L10n.supportedLocales,
+        localizationsDelegates: const [
+          L10n.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+          GlobalCupertinoLocalizations.delegate,
+        ],
+        home: Scaffold(body: child),
+      ),
+    );
+
+void main() {
+  test('patient theme meets D6 accessibility tokens', () {
+    final theme = buildTheme(brightness: Brightness.light, patient: true);
+    expect(theme.textTheme.bodyLarge!.fontSize, greaterThanOrEqualTo(PatientTokens.bodyMin));
+    expect(theme.textTheme.headlineLarge!.fontSize, greaterThanOrEqualTo(PatientTokens.headingMin));
+    final minSize = theme.filledButtonTheme.style!.minimumSize!.resolve({})!;
+    expect(minSize.height, greaterThanOrEqualTo(PatientTokens.touchMin));
+    final outlined = theme.outlinedButtonTheme.style!.minimumSize!.resolve({})!;
+    expect(outlined.height, greaterThanOrEqualTo(PatientTokens.touchMin));
+  });
+
+  testWidgets('all patient strings exist in ta, en and ta-Latn', (tester) async {
+    for (final locale in const [Locale('en'), Locale('ta'), Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn')]) {
+      late L10n t;
+      await tester.pumpWidget(_wrap(Builder(builder: (c) {
+        t = L10n.of(c);
+        return const SizedBox();
+      }), locale: locale));
+      expect(t.talkToAunim, isNotEmpty);
+      expect(t.reminderOk, isNotEmpty);
+      expect(t.notSure, isNotEmpty);
+      expect(t.greeting('morning', 'Amma'), contains('Amma'));
+    }
+    expect(L10n.supportedLocales.length, 3);
+  });
+
+  testWidgets('Thanglish locale resolves to romanised strings', (tester) async {
+    late L10n t;
+    await tester.pumpWidget(_wrap(Builder(builder: (c) {
+      t = L10n.of(c);
+      return const SizedBox();
+    }), locale: const Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn')));
+    expect(t.reminderLater, 'Konjam aprom');
+    expect(RegExp(r'[஀-௿]').hasMatch(t.talkToAunim), isFalse);
+  });
+
+  testWidgets('patient settings are not reachable without the caregiver PIN', (tester) async {
+    await tester.pumpWidget(_wrap(const PatientSettingsPage()));
+    await tester.pump();
+    expect(find.text('Caregiver PIN'), findsOneWidget);
+    expect(find.text('Language'), findsNothing);
+    expect(find.text('Disconnect this device'), findsNothing);
+  });
+}

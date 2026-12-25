@@ -1,0 +1,180 @@
+{
+  "@@locale": "en",
+  "appTagline": "An AI Companion for Brighter Days",
+  "navHome": "Home",
+  "navMemories": "Memories",
+  "navToday": "Today",
+  "sos": "SOS",
+  "greeting": "{part, select, morning{Good morning} afternoon{Good afternoon} evening{Good evening} other{Hello}}, {name}",
+  "@greeting": {
+    "placeholders": {
+      "part": {
+        "type": "String"
+      },
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "weekdayPart": "{weekday, select, mon{Monday} tue{Tuesday} wed{Wednesday} thu{Thursday} fri{Friday} sat{Saturday} other{Sunday}} {part, select, morning{morning} afternoon{afternoon} evening{evening} other{night}}",
+  "@weekdayPart": {
+    "placeholders": {
+      "weekday": {
+        "type": "String"
+      },
+      "part": {
+        "type": "String"
+      }
+    }
+  },
+  "talkToAunim": "Talk to AUNiM",
+  "tapAndSpeak": "Tap and speak",
+  "listening": "Listening…",
+  "thinking": "Thinking…",
+  "speaking": "Speaking…",
+  "tapToStop": "Tap to stop",
+  "offlineStatus": "Offline — I can still show your memories and today's plan",
+  "offlineSpoken": "I can't chat right now, but I can show your memories and today's plan.",
+  "nextReminder": "Next reminder",
+  "viewAll": "View all",
+  "nothingNext": "Nothing else planned today",
+  "todaysPlan": "Today's plan",
+  "itemsLeft": "{count, plural, =0{All done} =1{1 activity left} other{{count} activities left}}",
+  "@itemsLeft": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "viewPhotos": "View photos",
+  "family": "Family",
+  "talkToFamily": "Talk to family",
+  "dailyRoutine": "Daily routine",
+  "routineSub": "Your day, step by step",
+  "photos": "Photos",
+  "videos": "Videos",
+  "voiceMemories": "Voice memories",
+  "playVoice": "Play voice",
+  "stop": "Stop",
+  "talkAboutThis": "Talk about this",
+  "previous": "Previous",
+  "next": "Next",
+  "voiceMemoryFrom": "A voice memory from {name}",
+  "@voiceMemoryFrom": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "recordedOn": "Recorded on {date}",
+  "@recordedOn": {
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
+  },
+  "noMemoriesYet": "No memories yet. Your family can add them.",
+  "call": "Call",
+  "noFamilyYet": "No family members added yet.",
+  "reminderOk": "OK",
+  "reminderLater": "Later",
+  "didYouTakeIt": "Did you take it?",
+  "yes": "Yes",
+  "no": "No",
+  "notSure": "Not sure",
+  "reminderMedicine": "Time for your medicine",
+  "reminderRoutine": "Time for {title}",
+  "@reminderRoutine": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "reminderSoon": "In {minutes} minutes: {title}",
+  "@reminderSoon": {
+    "placeholders": {
+      "minutes": {
+        "type": "int"
+      },
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "markDone": "Done",
+  "statusDone": "Done",
+  "statusUpcoming": "Upcoming",
+  "statusNow": "Now",
+  "statusMissed": "Missed",
+  "statusSnoozed": "Later",
+  "statusTaken": "Taken",
+  "statusNotTaken": "Not taken",
+  "statusOk": "Seen",
+  "sosHold": "Hold to call for help",
+  "sosTapConfirm": "Tap again to call for help",
+  "sosCalling": "Calling for help",
+  "sosSaved": "Saved on this device — sending…",
+  "sosSending": "Sending…",
+  "sosSentWaiting": "Sent. Waiting for your family to see it…",
+  "sosSentTo": "Sent to {names}",
+  "@sosSentTo": {
+    "placeholders": {
+      "names": {
+        "type": "String"
+      }
+    }
+  },
+  "sosComing": "{name} has seen it and is responding",
+  "@sosComing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "sosNoNetwork": "No network — will keep trying",
+  "sosFailed": "Could not reach anyone yet — still trying",
+  "sosNoCaregivers": "No caregiver is linked yet. Please call someone nearby.",
+  "close": "Close",
+  "settings": "Settings",
+  "enterPin": "Caregiver PIN",
+  "wrongPin": "That PIN is not right",
+  "pairTitle": "Connect this device",
+  "pairBody": "Ask your caregiver for the 8-digit pairing code from their AUNiM app.",
+  "pairButton": "Connect",
+  "pairingCode": "Pairing code",
+  "deviceRevoked": "This device was disconnected by your caregiver.",
+  "micPermission": "Please allow the microphone so I can hear you.",
+  "sayAgain": "Say again",
+  "youSaid": "You",
+  "nextAt": "Next: {title} at {time}",
+  "@nextAt": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      },
+      "time": {
+        "type": "String"
+      }
+    }
+  },
+  "language": "Companion language",
+  "voiceSpeed": "Voice speed",
+  "slow": "Slow",
+  "normal": "Normal",
+  "textSize": "Text size",
+  "large": "Large",
+  "extraLarge": "Extra large",
+  "theme": "Theme",
+  "light": "Light",
+  "dark": "Dark",
+  "reminderHealth": "Reminder health",
+  "help": "Help",
+  "disconnectDevice": "Disconnect this device",
+  "nothingToday": "Nothing is planned for today.",
+  "requestSent": "Your family has been told."
+}

@@ -1,0 +1,35 @@
+# secrets — never commit (INV-12)
+.env
+.env.*
+!.env.example
+backend/.secret_key
+*.pem
+*.key
+
+# local data & model weights
+backend/data/
+models/weights/
+models/**/.venv/
+models/**/prompts_cache/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+
+# flutter
+apps/aunim_app/build/
+apps/aunim_app/.dart_tool/
+apps/aunim_app/.flutter-plugins*
+apps/aunim_app/.packages
+apps/aunim_app/android/local.properties
+apps/aunim_app/android/.gradle/
+apps/aunim_app/ios/Pods/
+apps/aunim_app/ios/Flutter/ephemeral/
+apps/aunim_app/macos/Flutter/ephemeral/
+
+.DS_Store

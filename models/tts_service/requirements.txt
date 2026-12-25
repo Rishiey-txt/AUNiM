@@ -1,0 +1,10 @@
+fastapi>=0.115
+uvicorn>=0.30
+soundfile
+numpy<=1.26.4
+scipy>=1.16          # older scipy binaries fail to load on current macOS; needs Python 3.11+
+pyarrow<20           # pyarrow 20+ needs NumPy 2, IndicF5 needs NumPy 1.26
+transformers<4.50
+huggingface_hub
+git+https://github.com/ai4bharat/IndicF5.git
+torchcodec           # torchaudio 2.9+ loads audio through torchcodec (uses the system ffmpeg)

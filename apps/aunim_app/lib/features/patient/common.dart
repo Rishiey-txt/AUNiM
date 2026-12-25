@@ -1,0 +1,140 @@
+import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+
+import '../../core/api.dart';
+import '../../core/local_db.dart';
+import '../../core/theme.dart';
+import '../../core/util.dart';
+import '../../core/widgets/common.dart';
+import '../../l10n/app_localizations.dart';
+import '../../services/device_service.dart';
+
+/// Rebuilds whenever the device store changes (sync, reminders) and re-runs [load].
+class DeviceData<T> extends StatefulWidget {
+  const DeviceData({super.key, required this.load, required this.builder});
+  final Future<T> Function(LocalDb db) load;
+  final Widget Function(BuildContext context, T data) builder;
+
+  @override
+  State<DeviceData<T>> createState() => _DeviceDataState<T>();
+}
+
+class _DeviceDataState<T> extends State<DeviceData<T>> {
+  late Future<T> _f = widget.load(DeviceService.instance.db);
+
+  void _reload() {
+    if (mounted) setState(() => _f = widget.load(DeviceService.instance.db));
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    DeviceService.instance.addListener(_reload);
+  }
+
+  @override
+  void dispose() {
+    DeviceService.instance.removeListener(_reload);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<T>(
+        future: _f,
+        builder: (c, s) {
+          if (s.hasError) return ErrorView(s.error!);
+          if (!s.hasData) return const LoadingView();
+          return widget.builder(c, s.data as T);
+        },
+      );
+}
+
+Future<Json> loadPatient(LocalDb db) async => await db.entity('patient', 'self') ?? <String, dynamic>{};
+
+Future<List<LocalOccurrence>> loadToday(LocalDb db) async {
+  final now = DateTime.now();
+  final start = DateTime(now.year, now.month, now.day);
+  final end = start.add(const Duration(days: 1));
+  final list = await db.occurrences(
+      fromUtcMs: start.toUtc().millisecondsSinceEpoch, toUtcMs: end.toUtc().millisecondsSinceEpoch - 1);
+  return list.where((o) => !o.cancelled).toList();
+}
+
+String occLocalTime(LocalOccurrence o) {
+  final local = o.data['scheduled_for_local'] as String?;
+  return DateFormat('h:mm a').format(local != null ? DateTime.parse(local) : o.dueUtc.toLocal());
+}
+
+IconData occIcon(LocalOccurrence o) {
+  final i = (o.data['icon'] ?? o.kind) as String;
+  return switch (i) {
+    'medication' => Icons.medication_rounded,
+    'birthday' => Icons.cake_rounded,
+    'anniversary' => Icons.favorite_rounded,
+    'visit' => Icons.waving_hand_rounded,
+    'appointment' => Icons.local_hospital_rounded,
+    'wake' => Icons.wb_sunny_rounded,
+    'hygiene' => Icons.shower_rounded,
+    'meal' || 'breakfast' || 'lunch' || 'dinner' => Icons.restaurant_rounded,
+    'walk' || 'exercise' => Icons.directions_walk_rounded,
+    'rest' || 'bedtime' => Icons.bedtime_rounded,
+    'family' => Icons.diversity_3_rounded,
+    'prayer' => Icons.self_improvement_rounded,
+    'water' => Icons.water_drop_rounded,
+    'tea' => Icons.emoji_food_beverage_rounded,
+    'music' => Icons.music_note_rounded,
+    _ => Icons.event_rounded,
+  };
+}
+
+Color occColor(LocalOccurrence o) => switch (o.kind) {
+      'medication' => AppColors.red,
+      'event' => AppColors.purple,
+      _ => AppColors.blue,
+    };
+
+/// Patient-facing status words and colours (no editing on the patient side, D6).
+(String, Color, IconData) patientStatus(L10n t, LocalOccurrence o) {
+  final now = DateTime.now().toUtc();
+  return switch (o.displayStatus) {
+    'reported_taken' => (t.statusTaken, AppColors.green, Icons.check_circle_rounded),
+    'completed' => (t.statusDone, AppColors.green, Icons.check_circle_rounded),
+    'acknowledged' => (t.statusOk, AppColors.green, Icons.check_circle_outline_rounded),
+    'reported_not_taken' => (t.statusNotTaken, AppColors.amber, Icons.remove_circle_outline),
+    'snoozed' => (t.statusSnoozed, AppColors.amber, Icons.snooze_rounded),
+    'triggered' => (t.statusNow, AppColors.orange, Icons.notifications_active_rounded),
+    'missed' || 'unknown' => (t.statusMissed, Colors.grey, Icons.radio_button_unchecked),
+    _ => o.dueUtc.isBefore(now)
+        ? (t.statusMissed, Colors.grey, Icons.radio_button_unchecked)
+        : (t.statusUpcoming, upcomingGrey, Icons.radio_button_unchecked),
+  };
+}
+
+const upcomingGrey = Color(0xFF9C8F86);
+
+/// Large tappable tile (>= 64dp) used on the patient home screen.
+class BigTile extends StatelessWidget {
+  const BigTile({super.key, required this.icon, required this.title, required this.subtitle, required this.color, required this.onTap});
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => AppCard(
+        onTap: onTap,
+        padding: const EdgeInsets.all(18),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: PatientTokens.touchMin + 40),
+          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+            IconBadge(icon, color: color, size: 58),
+            const SizedBox(height: 10),
+            Text(title, style: context.text.titleLarge, textAlign: TextAlign.center),
+            Text(subtitle, style: context.text.bodyMedium?.copyWith(color: context.inkSoft), textAlign: TextAlign.center),
+          ]),
+        ),
+      );
+}
+
+String nowPart() => partOfDay(DateTime.now());

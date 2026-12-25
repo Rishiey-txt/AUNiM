@@ -1,0 +1,61 @@
+{
+  "_note": "Fictional synthetic fixture (T0.5). No real person, story, phone number or schedule. Phone numbers use the reserved 555 test range.",
+  "patient": {
+    "display_name": "Kamala",
+    "preferred_name": "Amma",
+    "birth_year": 1948,
+    "timezone": "Asia/Kolkata",
+    "reply_language": "mirror",
+    "about": "Grew up in Coimbatore. Loves gardening, Carnatic music and temple visits.",
+    "relationship": "son"
+  },
+  "settings_pin": "2468",
+  "family": [
+    {"name": "Meena", "relationship": "daughter", "aliases": ["Meenu", "மீனா"], "phone": "+91 55555 01001", "is_quick_call": true},
+    {"name": "Karthik", "relationship": "son", "aliases": ["கார்த்திக்"], "phone": "+91 55555 01002", "is_quick_call": true},
+    {"name": "Ravi", "relationship": "grandson", "aliases": ["ரவி"], "phone": "+91 55555 01003", "is_quick_call": true},
+    {"name": "Priya", "relationship": "granddaughter", "aliases": ["பிரியா"]}
+  ],
+  "memories": [
+    {
+      "title": "Meena's wedding",
+      "story": "Meena married Suresh in June 1998 at the Madurai temple hall. Amma cooked payasam for everyone and it rained in the evening.",
+      "category": "marriage", "year_approx": 1998, "place": "Madurai", "people": ["Meena"],
+      "tags": ["wedding", "kalyanam", "கல்யாணம்"], "pinned": true
+    },
+    {
+      "title": "Pongal in the Coimbatore house",
+      "story": "Every Pongal the whole family drew a big kolam in the courtyard. Ravi always tried to eat the sugarcane before the puja.",
+      "category": "festivals", "year_approx": 2008, "place": "Coimbatore", "people": ["Ravi"],
+      "tags": ["pongal", "kolam", "பொங்கல்"]
+    },
+    {
+      "title": "Garden roses",
+      "story": "Amma grew red and yellow roses along the front wall. Neighbours came every morning to ask for flowers for their prayers.",
+      "category": "home", "place": "Coimbatore", "tags": ["garden", "roses", "thottam"], "safe_topic": true
+    }
+  ],
+  "medications": [
+    {"name": "BP Tablet", "dosage_text": "1 tablet", "instructions_text": "After breakfast",
+     "repeat": {"times": ["08:30"], "rrule": "FREQ=DAILY"},
+     "reminders": {"lead_times_min": [0], "followup_window_min": 30, "escalate_on_unconfirmed": true}},
+    {"name": "Vitamin D", "dosage_text": "1 tablet", "instructions_text": "After dinner",
+     "repeat": {"times": ["20:00"], "rrule": "FREQ=DAILY"},
+     "reminders": {"lead_times_min": [0], "followup_window_min": 30, "escalate_on_unconfirmed": false}}
+  ],
+  "routines": [
+    {"name": "Wake up and freshen up", "icon": "wake", "repeat": {"times": ["06:30"]}},
+    {"name": "Morning prayer", "icon": "prayer", "repeat": {"times": ["07:00"]}},
+    {"name": "Breakfast", "icon": "breakfast", "repeat": {"times": ["08:00"]}},
+    {"name": "Lunch", "icon": "lunch", "repeat": {"times": ["12:30"]}},
+    {"name": "Short walk", "icon": "walk", "steps": ["Wear your slippers", "Take your stick", "Walk to the gate and back"], "repeat": {"times": ["16:00"]}},
+    {"name": "Evening tea", "icon": "tea", "repeat": {"times": ["17:00"]}},
+    {"name": "Bedtime", "icon": "bedtime", "repeat": {"times": ["21:30"]}}
+  ],
+  "events": [
+    {"title": "Meena visiting", "kind": "visit", "days_from_today": 0, "time": "17:30", "family": "Meena",
+     "reminders": {"lead_times_min": [60, 0]}},
+    {"title": "Eye check-up at the clinic", "kind": "appointment", "days_from_today": 3, "time": "10:30",
+     "location": "Clinic", "reminders": {"lead_times_min": [1440, 60]}}
+  ]
+}
