@@ -32,4 +32,8 @@ apps/aunim_app/ios/Pods/
 apps/aunim_app/ios/Flutter/ephemeral/
 apps/aunim_app/macos/Flutter/ephemeral/
 
+# local-only working notes (not part of the public repo)
+/CLAUDE.md
+/docs/implementation-handoff.md
+
 .DS_Store

@@ -1,8 +1,28 @@
-# AUNiM v2 — An AI Companion for Brighter Days
+# AUNiM — An AI Companion for Brighter Days
 
-One Flutter app (Android, iOS, web, macOS, Windows, Linux) with a **patient mode** and a **caregiver mode**, backed by FastAPI. All speech and chat go through the Sarvam API — there is no self-hosted or local-only model. Spec: [context.md](context.md).
+AUNiM is a voice companion and daily-care app for people living with dementia: one Flutter app (Android, iOS, web,
+macOS, Windows, Linux) with a **patient mode** and a **caregiver mode**, backed by FastAPI. Spec: [context.md](context.md).
 
-Set `AUNIM_SARVAM_API_KEY` in `backend/.env` (Saaras v4 for recognition, Bulbul v4 Flash for audio, `sarvam-105b-conversations` for chat), or set it from the app's own first-run setup screen, which stores it on the backend. Put the key on the backend, never in the Flutter app. The phone must reach FastAPI either way. A physical Android phone must use a backend address it can reach, since `10.0.2.2` works only in an emulator.
+Built for Sarvam AI's [Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) — closest fit is the
+**Call Family More** resolution track (the app's whole purpose is keeping a patient with dementia in daily, spoken
+contact with their family), with the companion itself usable under **Open Initiative** too.
+
+## Built with Sarvam
+
+Every piece of speech and chat in AUNiM goes through the Sarvam API — there is no self-hosted or local-only model:
+
+| Sarvam product | Used for |
+|---|---|
+| **Sarvam 105B** (`sarvam-105b-conversations`) | The companion's open-ended replies: small talk, narrating an approved memory, rephrasing a fact already looked up from the patient's own records. |
+| **Saaras v4** | Speech-to-text for the patient's spoken turns, in Tamil, English and Thanglish (code-mixed Tamil/English), including Saaras's codemix mode. |
+| **Bulbul v4 Flash** | Text-to-speech for the companion's spoken replies, in the patient's own chosen language. |
+
+Languages: **Tamil (`ta`)**, **English (`en`)** and **Thanglish (`ta-Latn`)** — picked once by the patient and used for
+both the on-screen UI and the voice conversation.
+
+Set `AUNIM_SARVAM_API_KEY` in `backend/.env`, or set it from the app's own first-run setup screen, which stores it on
+the backend instead. Put the key on the backend, never in the Flutter app. A physical Android phone needs a backend
+address it can reach, since `10.0.2.2` works only in an emulator.
 
 ## Run it
 
@@ -10,16 +30,7 @@ Set `AUNIM_SARVAM_API_KEY` in `backend/.env` (Saaras v4 for recognition, Bulbul 
 # 1. Backend (http://localhost:8000; also serves the web app at /app/)
 cd backend && .venv/bin/uvicorn aunim.main:app --host 0.0.0.0 --port 8000
 
-# 2. Companion LLM — Tamil-LM-2B via llama.cpp (needs `brew install llama.cpp`, weights in models/weights)
-models/llm/run.sh
-
-# 3. Speech services (gated on Hugging Face: accept terms, then `hf auth login`; first start downloads ~1.5 GB).
-#    Both need Python 3.11+ and the system ffmpeg. IndicF5 runs on the Mac GPU (MPS), 16 steps (TTS_NFE_STEPS), ~6 s per
-#    sentence on an M4; Tamil replies always wait for IndicF5 (device voice only if it is down or exceeds TTS_BUDGET_SECONDS=60); audio is cached.
-cd models/stt_service && .venv/bin/uvicorn app:app --port 8082   # IndicConformer (Tamil STT)
-cd models/tts_service && .venv/bin/uvicorn app:app --port 8083   # IndicF5 (Tamil TTS)
-
-# 4. Web build (rebuild after app changes)
+# 2. Web build (rebuild after app changes)
 cd apps/aunim_app && flutter build web --release --base-href /app/
 
 # Phone/tablet: flutter run (Android emulator reaches the host at 10.0.2.2:8000)
@@ -32,7 +43,7 @@ Fictional demo data: `cd backend && .venv/bin/python -m aunim.seed --email ... -
 
 ## Use it in a browser
 
-The backend serves the web app itself, so there is nothing else to host: build it once (step 4 above), start the backend,
+The backend serves the web app itself, so there is nothing else to host: build it once (step 2 above), start the backend,
 and open **http://localhost:8000/app/**. The app finds the API on the same address automatically.
 
 1. **Caregiver:** choose *Caregiver*, create an account (or sign in), add the patient.
@@ -46,7 +57,7 @@ and open **http://localhost:8000/app/**. The app finds the API on the same addre
   apps (Android/iOS) ring even when closed.
 - Browsers allow the microphone only on `https://` or `localhost`. Opening `http://<this-computer's-IP>:8000/app/` from a
   phone on your Wi-Fi shows the app, but *Talk* will not get the microphone — use HTTPS (below).
-- English and Thanglish replies use the browser's own voice; Tamil uses IndicF5 audio from the server.
+- Replies are spoken with Sarvam's Bulbul v4 Flash audio from the server, in whichever of the three languages the patient chose.
 - After rebuilding the web app, a normal reload picks up the new version (the server tells browsers to revalidate).
 
 ### Other devices on your network (HTTPS)
@@ -63,7 +74,7 @@ gives a trusted certificate without installing anything on the phones.
 
 ### Hosting on a server
 
-Run the same pieces on one machine (a GPU is strongly recommended for IndicF5), with a domain and HTTPS in front:
+Run the backend on one machine, with a domain and HTTPS in front:
 
 ```bash
 cd apps/aunim_app && flutter build web --release --base-href /app/
@@ -84,17 +95,18 @@ care.example.com {
 ```
 
 - Database migrations run automatically at startup.
-- Keep the model services (8081–8083) bound to `127.0.0.1`. Browsers only ever talk to the backend (INV-12).
+- Clients only ever talk to the AUNiM backend, never Sarvam directly (INV-12).
 - Back up `backend/data/` (SQLite database, media, cached voice audio) or the Postgres database and `data/media`.
 - All settings can go in `backend/.env` instead of `export` (same `AUNIM_` names; see `backend/aunim/core/config.py`).
 
-**Troubleshooting:** a blank page usually means the web app wasn't built (step 4) — the backend then serves only the API.
-"Server took too long" on *Talk* means a model service is down; *Settings → Companion AI* shows which one.
+**Troubleshooting:** a blank page usually means the web app wasn't built (step 2 above) — the backend then serves
+only the API. "Server took too long" on *Talk* usually means `AUNIM_SARVAM_API_KEY` isn't set yet — set it in
+`backend/.env` or from the app's own first-run setup screen.
 
 ## Tests
 
 ```bash
-cd backend && .venv/bin/python -m pytest      # 90 tests incl. one or more per safety invariant (INV-01..14)
+cd backend && .venv/bin/python -m pytest      # 101 tests incl. one or more per safety invariant (INV-01..14)
 cd apps/aunim_app && flutter analyze && flutter test
 ```
 
