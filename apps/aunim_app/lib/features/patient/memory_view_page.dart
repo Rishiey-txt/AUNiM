@@ -86,22 +86,67 @@ class _MemoryViewPageState extends State<MemoryViewPage> {
 
   Future<void> _play() async {
     final m = _all[_i];
+    final locale = Localizations.localeOf(context).languageCode == 'en' ? 'en-IN' : 'ta-IN';
     final n = _narration(m);
-    if (n == null) return;
+    final description = m['photo_description'] as String?;
+    if (n == null && (description == null || description.isEmpty)) return;
     if (_playing) {
       await AudioService.instance.stopOutput();
       setState(() => _playing = false);
       return;
     }
     setState(() => _playing = true);
-    await DeviceService.instance.record('activity.memory_played', {'memory_id': m['id'], 'media_id': n['id']});
-    final cached = await DeviceService.instance.cachedMedia(n['id'] as String);
-    if (cached != null) {
-      await AudioService.instance.playFile(cached);
+    await DeviceService.instance.record('activity.memory_played', {'memory_id': m['id'], if (n != null) 'media_id': n['id']});
+    if (n == null) {
+      await AudioService.instance.speakDevice(description!, locale);
     } else {
-      await AudioService.instance.playUrl(n['url'] as String);
+      final cached = await DeviceService.instance.cachedMedia(n['id'] as String);
+      if (cached != null) {
+        await AudioService.instance.playFile(cached);
+      } else {
+        await AudioService.instance.playUrl(n['url'] as String);
+      }
     }
     if (mounted) setState(() => _playing = false);
+  }
+
+  Widget _controls(BuildContext context) {
+    final t = L10n.of(context);
+    final previous = _NavButton(
+        icon: Icons.chevron_left_rounded,
+        label: t.previous,
+        onTap: _i > 0 ? () => _pc!.previousPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut) : null);
+    final next = _NavButton(
+        icon: Icons.chevron_right_rounded,
+        label: t.next,
+        onTap: _i < _all.length - 1 ? () => _pc!.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut) : null);
+    final actions = [
+      if (_narration(_all[_i]) != null || _all[_i]['photo_description'] != null)
+        FilledButton.icon(
+          onPressed: _play,
+          icon: Icon(_playing ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 32),
+          label: Text(_playing ? t.stop : t.playVoice),
+        ),
+      OutlinedButton.icon(
+        onPressed: () => context.push('/p/talk-about/${_all[_i]['id']}'),
+        icon: const Icon(Icons.record_voice_over_rounded, size: 28),
+        label: Text(t.talkAboutThis),
+      ),
+    ];
+    // Narrow phones: full-width actions above the arrows, so button labels are not broken mid-word.
+    if (MediaQuery.sizeOf(context).width < 600) {
+      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        for (final action in actions) Padding(padding: const EdgeInsets.only(bottom: 10), child: action),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [previous, next]),
+      ]);
+    }
+    return Row(children: [
+      previous,
+      const SizedBox(width: 10),
+      Expanded(child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: actions)),
+      const SizedBox(width: 10),
+      next,
+    ]);
   }
 
   @override
@@ -142,30 +187,7 @@ class _MemoryViewPageState extends State<MemoryViewPage> {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            child: MaxWidth(
-              max: 900,
-              child: Row(children: [
-                _NavButton(icon: Icons.chevron_left_rounded, label: t.previous, onTap: _i > 0 ? () => _pc!.previousPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut) : null),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Wrap(alignment: WrapAlignment.center, spacing: 10, runSpacing: 10, children: [
-                    if (_narration(_all[_i]) != null)
-                      FilledButton.icon(
-                        onPressed: _play,
-                        icon: Icon(_playing ? Icons.stop_rounded : Icons.play_arrow_rounded, size: 32),
-                        label: Text(_playing ? t.stop : t.playVoice),
-                      ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/p/talk-about/${_all[_i]['id']}'),
-                      icon: const Icon(Icons.record_voice_over_rounded, size: 28),
-                      label: Text(t.talkAboutThis),
-                    ),
-                  ]),
-                ),
-                const SizedBox(width: 10),
-                _NavButton(icon: Icons.chevron_right_rounded, label: t.next, onTap: _i < _all.length - 1 ? () => _pc!.nextPage(duration: const Duration(milliseconds: 350), curve: Curves.easeOut) : null),
-              ]),
-            ),
+            child: MaxWidth(max: 900, child: _controls(context)),
           ),
         ]),
       ),
@@ -208,13 +230,18 @@ class _MemorySlide extends StatelessWidget {
       child: MaxWidth(
         max: 900,
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          AspectRatio(
-            aspectRatio: 4 / 3,
-            child: photo == null
-                ? Container(
-                    decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(26)),
-                    child: const Center(child: Icon(Icons.auto_stories_rounded, size: 120, color: AppColors.orangeDeep)))
-                : CachedServerImage(mediaId: photo['id'] as String, url: photo['url'] as String?, radius: 26, fit: BoxFit.contain),
+          // Capped so the title is visible without scrolling on short screens (the photo alone
+          // used to fill the viewport there, pushing the title below the fold).
+          ConstrainedBox(
+            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.42),
+            child: AspectRatio(
+              aspectRatio: 4 / 3,
+              child: photo == null
+                  ? Container(
+                      decoration: BoxDecoration(color: AppColors.peach, borderRadius: BorderRadius.circular(26)),
+                      child: const Center(child: Icon(Icons.auto_stories_rounded, size: 120, color: AppColors.orangeDeep)))
+                  : CachedServerImage(mediaId: photo['id'] as String, url: photo['url'] as String?, radius: 26, fit: BoxFit.contain),
+            ),
           ),
           const SizedBox(height: 16),
           Text(memory['title'] as String, style: context.text.headlineLarge),

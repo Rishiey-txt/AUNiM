@@ -5,7 +5,7 @@ from __future__ import annotations
 
 import re
 from datetime import datetime, timedelta
-from typing import Any
+from typing import Any, TypedDict
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field, field_validator
@@ -84,6 +84,12 @@ def _today_local(tz: str) -> str:
     return utcnow().astimezone(ZoneInfo(tz)).strftime("%Y-%m-%d")
 
 
+class ScheduleOwner(TypedDict, total=False):
+    medication_id: str
+    routine_id: str
+    calendar_event_id: str
+
+
 def _specs(repeat: Repeat, rem: Reminders, tz: str) -> dict[str, ScheduleSpec]:
     start = repeat.start_date or _today_local(tz)
     until = f"{repeat.end_date}T23:59" if repeat.end_date else None
@@ -94,7 +100,7 @@ def _specs(repeat: Repeat, rem: Reminders, tz: str) -> dict[str, ScheduleSpec]:
             for t in repeat.times}
 
 
-def _reconcile(db: Session, patient_id: str, tz: str, kind: str, owner: dict[str, str], specs: dict[str, ScheduleSpec]) -> None:
+def _reconcile(db: Session, patient_id: str, tz: str, kind: str, owner: ScheduleOwner, specs: dict[str, ScheduleSpec]) -> None:
     """One schedule per time of day. Kept times get a versioned edit, removed times end, new times start."""
     existing = {s.dtstart_local[11:16]: s for s in service.schedules_for(db, **owner)}
     for t, s in existing.items():
@@ -110,7 +116,7 @@ def _reconcile(db: Session, patient_id: str, tz: str, kind: str, owner: dict[str
                 raise AppError(str(exc), code="invalid_schedule") from exc
 
 
-def _schedule_summary(db: Session, owner: dict[str, str], tz: str) -> dict[str, Any]:
+def _schedule_summary(db: Session, owner: ScheduleOwner, tz: str) -> dict[str, Any]:
     scheds = service.schedules_for(db, **owner)
     start, end = service.local_day_bounds(tz)
     today: list[Occurrence] = []

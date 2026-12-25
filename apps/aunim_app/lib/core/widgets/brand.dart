@@ -4,44 +4,20 @@ import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// AUNiM mark: a warm round face with a small heart — drawn in code (original artwork, no third-party assets).
+/// AUNiM mark: a clear voice signal that remains legible at small sizes.
 class AunimLogo extends StatelessWidget {
   const AunimLogo({super.key, this.size = 36});
   final double size;
 
   @override
-  Widget build(BuildContext context) => SizedBox.square(dimension: size, child: CustomPaint(painter: _LogoPainter()));
-}
-
-class _LogoPainter extends CustomPainter {
-  @override
-  void paint(Canvas canvas, Size size) {
-    final r = size.width / 2;
-    final c = Offset(r, r);
-    canvas.drawCircle(c, r, Paint()..shader = AppColors.gradient.createShader(Offset.zero & size));
-    final white = Paint()
-      ..color = Colors.white
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = size.width * 0.075
-      ..strokeCap = StrokeCap.round;
-    // Face outline (open at top-right where the heart sits).
-    canvas.drawArc(Rect.fromCircle(center: c, radius: r * 0.62), -math.pi * 0.15, math.pi * 1.7, false, white);
-    final fill = Paint()..color = Colors.white;
-    canvas.drawCircle(Offset(r * 0.78, r * 0.86), r * 0.07, fill);
-    canvas.drawCircle(Offset(r * 1.16, r * 0.86), r * 0.07, fill);
-    canvas.drawArc(Rect.fromCenter(center: Offset(r * 0.97, r * 1.1), width: r * 0.55, height: r * 0.4), 0.15, math.pi - 0.3,
-        false, white..strokeWidth = size.width * 0.06);
-    // Heart.
-    final h = Path();
-    final hx = r * 1.45, hy = r * 0.5, hs = r * 0.26;
-    h.moveTo(hx, hy + hs * 0.9);
-    h.cubicTo(hx - hs * 1.3, hy - hs * 0.1, hx - hs * 0.5, hy - hs * 1.0, hx, hy - hs * 0.3);
-    h.cubicTo(hx + hs * 0.5, hy - hs * 1.0, hx + hs * 1.3, hy - hs * 0.1, hx, hy + hs * 0.9);
-    canvas.drawPath(h, fill);
-  }
-
-  @override
-  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+  Widget build(BuildContext context) => SizedBox.square(
+        dimension: size,
+        child: Image.asset(
+          'assets/images/aunim_mark.png',
+          fit: BoxFit.contain,
+          filterQuality: FilterQuality.high,
+        ),
+      );
 }
 
 class Wordmark extends StatelessWidget {

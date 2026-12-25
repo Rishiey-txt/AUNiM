@@ -1,4 +1,4 @@
-"""LLM adapter for a self-hosted llama.cpp `llama-server` running Tamil-LM-2B (GGUF) — OpenAI-compatible API."""
+"""LLM adapter for Sarvam's chat completions API (OpenAI-compatible). AUNiM runs no self-hosted model."""
 
 from __future__ import annotations
 
@@ -9,6 +9,7 @@ from typing import Any
 import httpx
 
 from aunim.core.config import get_settings
+from aunim.system import runtime
 
 
 class LLMUnavailable(RuntimeError):
@@ -23,20 +24,16 @@ class LLMResult:
     model: str
 
 
-class LlamaCppLLM:
-    provider = "llama.cpp"
+class SarvamLLM:
+    provider = "sarvam"
 
-    def __init__(self, base_url: str | None = None, model: str | None = None, timeout: float | None = None) -> None:
+    def __init__(self, model: str | None = None, timeout: float | None = None) -> None:
         s = get_settings()
-        self.base_url = (base_url or s.llm_base_url).rstrip("/")
         self.model = model or s.llm_model_name
         self.timeout = timeout or s.llm_timeout_seconds
 
     def healthy(self) -> bool:
-        try:
-            return httpx.get(f"{self.base_url}/health", timeout=2).status_code == 200
-        except httpx.HTTPError:
-            return False
+        return bool(runtime.effective(get_settings().sarvam_api_key))
 
     def chat(
         self,
@@ -47,15 +44,13 @@ class LlamaCppLLM:
         json_schema: dict[str, Any] | None = None,
         stop: list[str] | None = None,
     ) -> LLMResult:
+        settings = get_settings()
         body: dict[str, Any] = {
             "model": self.model,
             "messages": messages,
             "max_tokens": max_tokens,
             "temperature": temperature,
             "top_p": 0.9,
-            "repeat_penalty": 1.3,
-            # Qwen3.5-based models think by default; companion replies must be direct.
-            "chat_template_kwargs": {"enable_thinking": False},
         }
         if stop:
             body["stop"] = stop
@@ -63,7 +58,12 @@ class LlamaCppLLM:
             body["response_format"] = {"type": "json_schema", "json_schema": {"name": "out", "schema": json_schema}}
         t0 = time.perf_counter()
         try:
-            r = httpx.post(f"{self.base_url}/v1/chat/completions", json=body, timeout=self.timeout)
+            r = httpx.post(
+                f"{settings.sarvam_base_url.rstrip('/')}/v2/chat/completions",
+                headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
+                json=body,
+                timeout=self.timeout,
+            )
             r.raise_for_status()
         except httpx.HTTPError as exc:
             raise LLMUnavailable(type(exc).__name__) from exc
@@ -77,13 +77,13 @@ class LlamaCppLLM:
         )
 
 
-_llm: LlamaCppLLM | None = None
+_llm: SarvamLLM | None = None
 
 
-def get_llm() -> LlamaCppLLM:
+def get_llm() -> SarvamLLM:
     global _llm
     if _llm is None:
-        _llm = LlamaCppLLM()
+        _llm = SarvamLLM()
     return _llm
 
 

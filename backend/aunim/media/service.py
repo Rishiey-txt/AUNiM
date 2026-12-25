@@ -70,11 +70,12 @@ def _ffprobe_duration_ms(path: Path) -> int | None:
 
 def _process_photo(media: Media, data: bytes) -> None:
     try:
-        img = Image.open(io.BytesIO(data))
-        img = ImageOps.exif_transpose(img)
+        opened: Image.Image = Image.open(io.BytesIO(data))
+        transposed = ImageOps.exif_transpose(opened)  # None only when in_place=True, which this call never sets
+        assert transposed is not None
     except Exception as exc:  # noqa: BLE001 - any decoder failure means a bad upload
         raise AppError("Could not read image", code="bad_image") from exc
-    img = img.convert("RGB")  # drops alpha and every EXIF/GPS block (location stripped by default)
+    img = transposed.convert("RGB")  # drops alpha and every EXIF/GPS block (location stripped by default)
     img.thumbnail((PHOTO_MAX_EDGE, PHOTO_MAX_EDGE))
     media.width, media.height = img.size
     main_key, thumb_key = _key(media, "photo.jpg"), _key(media, "thumb.jpg")

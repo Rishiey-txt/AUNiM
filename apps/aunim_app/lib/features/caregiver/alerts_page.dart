@@ -47,7 +47,7 @@ class AlertsPage extends ConsumerWidget {
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
                         child: AppCard(
-                          color: n['read_at'] == null ? (n['kind'] == 'sos' ? AppColors.redSoft : AppColors.peachSoft) : null,
+                          color: n['read_at'] == null ? (n['kind'] == 'sos' ? AppColors.redSoft : context.tint) : null,
                           onTap: () => CaregiverInbox.instance.markRead([n['id'] as String]),
                           child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
                             IconBadge(switch (n['kind']) {

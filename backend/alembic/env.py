@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from logging.config import fileConfig
 
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
 import aunim.activity.models  # noqa: F401
@@ -18,6 +17,8 @@ import aunim.notifications.models  # noqa: F401
 import aunim.patients.models  # noqa: F401
 import aunim.scheduling.models  # noqa: F401
 import aunim.sos.models  # noqa: F401
+import aunim.system.models  # noqa: F401
+from alembic import context
 from aunim.core.config import get_settings
 from aunim.core.db import Base
 

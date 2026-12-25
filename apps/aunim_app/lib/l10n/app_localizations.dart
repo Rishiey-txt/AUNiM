@@ -98,6 +98,210 @@ abstract class L10n {
     Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn'),
   ];
 
+  /// No description provided for @connectTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect AUNiM'**
+  String get connectTitle;
+
+  /// No description provided for @connectSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the API key your family set up for this AUNiM server.'**
+  String get connectSubtitle;
+
+  /// No description provided for @connectHint.
+  ///
+  /// In en, this message translates to:
+  /// **'API key'**
+  String get connectHint;
+
+  /// No description provided for @connectButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect'**
+  String get connectButton;
+
+  /// No description provided for @connectServerLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get connectServerLink;
+
+  /// No description provided for @connectDontHaveKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Don\'t have a key? Ask whoever set up this AUNiM server.'**
+  String get connectDontHaveKey;
+
+  /// No description provided for @connectError.
+  ///
+  /// In en, this message translates to:
+  /// **'That didn\'t work. Check the key and try again.'**
+  String get connectError;
+
+  /// No description provided for @landingHeroLine1.
+  ///
+  /// In en, this message translates to:
+  /// **'A familiar voice,'**
+  String get landingHeroLine1;
+
+  /// No description provided for @landingHeroLine2.
+  ///
+  /// In en, this message translates to:
+  /// **'close at hand'**
+  String get landingHeroLine2;
+
+  /// No description provided for @landingHeroBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Talk, hear what comes next, and stay close to family.'**
+  String get landingHeroBody;
+
+  /// No description provided for @landingGetStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Get Started'**
+  String get landingGetStarted;
+
+  /// No description provided for @landingLearnMore.
+  ///
+  /// In en, this message translates to:
+  /// **'Learn More'**
+  String get landingLearnMore;
+
+  /// No description provided for @landingVoiceLanguages.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice in Tamil, English and Thanglish'**
+  String get landingVoiceLanguages;
+
+  /// No description provided for @landingNavVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice'**
+  String get landingNavVoice;
+
+  /// No description provided for @landingNavMemories.
+  ///
+  /// In en, this message translates to:
+  /// **'Memories'**
+  String get landingNavMemories;
+
+  /// No description provided for @landingNavReminders.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders'**
+  String get landingNavReminders;
+
+  /// No description provided for @landingNavCare.
+  ///
+  /// In en, this message translates to:
+  /// **'Care'**
+  String get landingNavCare;
+
+  /// No description provided for @landingRevokedNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'This device was disconnected by a caregiver. Its local patient data has been erased.'**
+  String get landingRevokedNotice;
+
+  /// No description provided for @landingOk.
+  ///
+  /// In en, this message translates to:
+  /// **'OK'**
+  String get landingOk;
+
+  /// No description provided for @landingAboutTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'What AUNiM does'**
+  String get landingAboutTitle;
+
+  /// No description provided for @landingAboutVoiceTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Talks in Tamil, English and Thanglish'**
+  String get landingAboutVoiceTitle;
+
+  /// No description provided for @landingAboutVoiceBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Answers only from information your family has recorded — it says \"I don\'t know\" instead of guessing.'**
+  String get landingAboutVoiceBody;
+
+  /// No description provided for @landingAboutRemindersTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Reminders that really ring'**
+  String get landingAboutRemindersTitle;
+
+  /// No description provided for @landingAboutRemindersBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Scheduled on the device itself, so they work with the app closed, offline and after a restart.'**
+  String get landingAboutRemindersBody;
+
+  /// No description provided for @landingAboutMemoriesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Family memories'**
+  String get landingAboutMemoriesTitle;
+
+  /// No description provided for @landingAboutMemoriesBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos, stories and recorded voices, curated by caregivers and available offline.'**
+  String get landingAboutMemoriesBody;
+
+  /// No description provided for @landingAboutSosTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Honest SOS'**
+  String get landingAboutSosTitle;
+
+  /// No description provided for @landingAboutSosBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Shows \"sent\" only when a caregiver\'s phone has actually received it.'**
+  String get landingAboutSosBody;
+
+  /// No description provided for @landingAboutDisclaimer.
+  ///
+  /// In en, this message translates to:
+  /// **'AUNiM is a companion and care-coordination tool. It does not diagnose or give medical advice.'**
+  String get landingAboutDisclaimer;
+
+  /// No description provided for @serverSheetTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'AUNiM server'**
+  String get serverSheetTitle;
+
+  /// No description provided for @serverSheetBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Phones and tablets on the same Wi-Fi use the computer\'s address, e.g. http://192.168.1.20:8000'**
+  String get serverSheetBody;
+
+  /// No description provided for @serverSheetLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Server URL'**
+  String get serverSheetLabel;
+
+  /// No description provided for @serverSheetReset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get serverSheetReset;
+
+  /// No description provided for @serverSheetSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get serverSheetSave;
+
   /// No description provided for @appTagline.
   ///
   /// In en, this message translates to:
@@ -314,6 +518,12 @@ abstract class L10n {
   /// **'No memories yet. Your family can add them.'**
   String get noMemoriesYet;
 
+  /// No description provided for @memoryPlaceholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Memory'**
+  String get memoryPlaceholder;
+
   /// No description provided for @call.
   ///
   /// In en, this message translates to:
@@ -343,6 +553,12 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Did you take it?'**
   String get didYouTakeIt;
+
+  /// No description provided for @cancel.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel'**
+  String get cancel;
 
   /// No description provided for @yes.
   ///
@@ -541,6 +757,24 @@ abstract class L10n {
   /// In en, this message translates to:
   /// **'Connect'**
   String get pairButton;
+
+  /// No description provided for @alarmPermissionTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'One more step'**
+  String get alarmPermissionTitle;
+
+  /// No description provided for @alarmPermissionBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Android will now ask to let AUNiM ring your reminders on time. Please turn it on, then come back here.'**
+  String get alarmPermissionBody;
+
+  /// No description provided for @alarmPermissionButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue'**
+  String get alarmPermissionButton;
 
   /// No description provided for @pairingCode.
   ///

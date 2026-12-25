@@ -106,6 +106,14 @@ class _PatientSettingsPageState extends ConsumerState<PatientSettingsPage> {
         child: MaxWidth(
           max: 900,
           child: Column(children: [
+            tile(Icons.language_rounded, 'App language', Wrap(spacing: 8, children: [
+              for (final (c, n) in [('ta', 'தமிழ்'), ('en', 'English')])
+                ChoiceChip(
+                  label: Text(n),
+                  selected: s.uiLocale?.languageCode == c,
+                  onSelected: (_) => ref.read(sessionProvider.notifier).setUiLocale(Locale(c)),
+                ),
+            ])),
             tile(Icons.translate_rounded, t.language, Wrap(spacing: 8, children: [
               for (final (c, n) in [('ta', 'தமிழ்'), ('en', 'English'), ('ta-Latn', 'Thanglish')])
                 ChoiceChip(label: Text(n), selected: lang == c, onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(lang: c)),
@@ -115,8 +123,12 @@ class _PatientSettingsPageState extends ConsumerState<PatientSettingsPage> {
               ChoiceChip(label: Text(t.extraLarge), selected: s.textScale > 1.0, onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(textScale: 1.2)),
             ])),
             tile(Icons.contrast_rounded, t.theme, Wrap(spacing: 8, children: [
-              ChoiceChip(label: Text(t.light), selected: !s.darkMode, onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(dark: false)),
-              ChoiceChip(label: Text(t.dark), selected: s.darkMode, onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(dark: true)),
+              ChoiceChip(label: const Text('Auto'), selected: s.themeMode == ThemeMode.system,
+                  onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(themeMode: ThemeMode.system)),
+              ChoiceChip(label: Text(t.light), selected: s.themeMode == ThemeMode.light,
+                  onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(themeMode: ThemeMode.light)),
+              ChoiceChip(label: Text(t.dark), selected: s.themeMode == ThemeMode.dark,
+                  onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(themeMode: ThemeMode.dark)),
             ])),
             tile(Icons.notifications_active_rounded, t.reminderHealth, FilledButton(
               onPressed: () async {

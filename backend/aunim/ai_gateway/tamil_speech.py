@@ -1,4 +1,4 @@
-"""Prepare Tamil reply text for IndicF5, which reads only Tamil script.
+"""Prepare Tamil reply text for Sarvam's Bulbul voice, which reads only Tamil script.
 
 * Digits inside Tamil text are spelled out as Tamil words ("காலை 8 மணிக்கு" -> "காலை எட்டு மணிக்கு", "5:30" -> "ஐந்தரை").
 * Latin-script runs (medicine names, "BP Tablet", "5 mg") are left exactly as written and spoken by the device's

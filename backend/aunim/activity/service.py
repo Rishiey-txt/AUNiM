@@ -92,9 +92,9 @@ def timeline(db: Session, patient: Patient, day: str | None = None) -> dict[str,
 
     meals = list(db.scalars(select(MealEntry).where(MealEntry.patient_id == patient.id,
                                                     MealEntry.occurred_at_utc >= start, MealEntry.occurred_at_utc < end)))
-    for m in meals:
-        items.append({"at": m.occurred_at_utc.isoformat(), "type": "meal", "title": m.meal.capitalize(),
-                      "detail": m.description, "source": "caregiver", "ref_id": m.id})
+    for meal in meals:
+        items.append({"at": meal.occurred_at_utc.isoformat(), "type": "meal", "title": meal.meal.capitalize(),
+                      "detail": meal.description, "source": "caregiver", "ref_id": meal.id})
 
     for e in db.scalars(select(SOSEvent).where(SOSEvent.patient_id == patient.id, SOSEvent.received_at >= start,
                                                SOSEvent.received_at < end)):
@@ -188,7 +188,7 @@ def build_weekly(db: Session, patient: Patient, week: str) -> dict[str, Any]:
                                                Occurrence.scheduled_for_utc < end, Occurrence.status != "cancelled")).all()
     by_kind: dict[str, dict[str, int]] = {}
     for o in occs:
-        k = by_kind.setdefault(o.kind, Counter())  # type: ignore[arg-type]
+        k = by_kind.setdefault(o.kind, Counter())
         k[o.status] += 1
         k["total"] += 1
     completion = {}

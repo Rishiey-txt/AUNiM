@@ -169,7 +169,7 @@ def run_once(db: Session, now: datetime | None = None, max_jobs: int = 50) -> in
             log("job.done", job_id=job.id, job_kind=job.kind, count=count)
         except Exception as exc:  # noqa: BLE001 - a failing job must not kill the worker
             db.rollback()
-            job = db.get(Job, job.id)  # type: ignore[assignment]
+            job = db.get(Job, job.id)
             assert job is not None
             job.attempts += 1
             job.last_error = "".join(traceback.format_exception_only(type(exc), exc))[:500]

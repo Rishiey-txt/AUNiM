@@ -1,6 +1,8 @@
 # AUNiM v2 — An AI Companion for Brighter Days
 
-One Flutter app (Android, iOS, web, macOS, Windows, Linux) with a **patient mode** and a **caregiver mode**, backed by a FastAPI server and self-hosted open-source models. Spec: [context.md](context.md).
+One Flutter app (Android, iOS, web, macOS, Windows, Linux) with a **patient mode** and a **caregiver mode**, backed by FastAPI. All speech and chat go through the Sarvam API — there is no self-hosted or local-only model. Spec: [context.md](context.md).
+
+Set `AUNIM_SARVAM_API_KEY` in `backend/.env` (Saaras v4 for recognition, Bulbul v4 Flash for audio, `sarvam-105b-conversations` for chat), or set it from the app's own first-run setup screen, which stores it on the backend. Put the key on the backend, never in the Flutter app. The phone must reach FastAPI either way. A physical Android phone must use a backend address it can reach, since `10.0.2.2` works only in an emulator.
 
 ## Run it
 

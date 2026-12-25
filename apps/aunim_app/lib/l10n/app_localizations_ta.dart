@@ -10,6 +10,121 @@ class L10nTa extends L10n {
   L10nTa([String locale = 'ta']) : super(locale);
 
   @override
+  String get connectTitle => 'AUNiM-ஐ இணைக்கவும்';
+
+  @override
+  String get connectSubtitle =>
+      'இந்த AUNiM சேவையகத்திற்கு உங்கள் குடும்பம் அமைத்த API விசையை உள்ளிடவும்.';
+
+  @override
+  String get connectHint => 'API விசை';
+
+  @override
+  String get connectButton => 'இணை';
+
+  @override
+  String get connectServerLink => 'சேவையக முகவரி';
+
+  @override
+  String get connectDontHaveKey =>
+      'விசை இல்லையா? இந்த AUNiM சேவையகத்தை அமைத்தவரிடம் கேளுங்கள்.';
+
+  @override
+  String get connectError =>
+      'அது வேலை செய்யவில்லை. விசையைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.';
+
+  @override
+  String get landingHeroLine1 => 'ஒரு பழக்கமான குரல்,';
+
+  @override
+  String get landingHeroLine2 => 'கைக்கு அருகில்';
+
+  @override
+  String get landingHeroBody =>
+      'பேசுங்கள், அடுத்து என்ன என்று கேளுங்கள், குடும்பத்துடன் நெருக்கமாக இருங்கள்.';
+
+  @override
+  String get landingGetStarted => 'தொடங்குங்கள்';
+
+  @override
+  String get landingLearnMore => 'மேலும் அறிக';
+
+  @override
+  String get landingVoiceLanguages =>
+      'தமிழ், ஆங்கிலம் மற்றும் தங்க்லிஷில் குரல்';
+
+  @override
+  String get landingNavVoice => 'குரல்';
+
+  @override
+  String get landingNavMemories => 'நினைவுகள்';
+
+  @override
+  String get landingNavReminders => 'நினைவூட்டல்கள்';
+
+  @override
+  String get landingNavCare => 'பராமரிப்பு';
+
+  @override
+  String get landingRevokedNotice =>
+      'இந்த சாதனம் ஒரு பராமரிப்பாளரால் துண்டிக்கப்பட்டது. அதன் உள்ளூர் நோயாளி தரவு அழிக்கப்பட்டது.';
+
+  @override
+  String get landingOk => 'சரி';
+
+  @override
+  String get landingAboutTitle => 'AUNiM என்ன செய்கிறது';
+
+  @override
+  String get landingAboutVoiceTitle =>
+      'தமிழ், ஆங்கிலம் மற்றும் தங்க்லிஷில் பேசுகிறது';
+
+  @override
+  String get landingAboutVoiceBody =>
+      'உங்கள் குடும்பம் பதிவு செய்த தகவலில் இருந்து மட்டுமே பதிலளிக்கிறது — யூகிப்பதற்குப் பதிலாக \"எனக்குத் தெரியாது\" என்கிறது.';
+
+  @override
+  String get landingAboutRemindersTitle => 'உண்மையில் ஒலிக்கும் நினைவூட்டல்கள்';
+
+  @override
+  String get landingAboutRemindersBody =>
+      'சாதனத்திலேயே திட்டமிடப்பட்டது, எனவே ஆப் மூடப்பட்டும், ஆஃப்லைனிலும், மறுதொடக்கத்திற்குப் பிறகும் வேலை செய்யும்.';
+
+  @override
+  String get landingAboutMemoriesTitle => 'குடும்ப நினைவுகள்';
+
+  @override
+  String get landingAboutMemoriesBody =>
+      'புகைப்படங்கள், கதைகள் மற்றும் பதிவு செய்யப்பட்ட குரல்கள், பராமரிப்பாளர்களால் தேர்ந்தெடுக்கப்பட்டு ஆஃப்லைனில் கிடைக்கும்.';
+
+  @override
+  String get landingAboutSosTitle => 'நேர்மையான SOS';
+
+  @override
+  String get landingAboutSosBody =>
+      'ஒரு பராமரிப்பாளரின் தொலைபேசி உண்மையில் பெற்றிருக்கும்போது மட்டுமே \"அனுப்பப்பட்டது\" எனக் காட்டுகிறது.';
+
+  @override
+  String get landingAboutDisclaimer =>
+      'AUNiM ஒரு துணை மற்றும் பராமரிப்பு-ஒருங்கிணைப்புக் கருவி. இது நோயறிதல் செய்யாது அல்லது மருத்துவ ஆலோசனை தராது.';
+
+  @override
+  String get serverSheetTitle => 'AUNiM சேவையகம்';
+
+  @override
+  String get serverSheetBody =>
+      'அதே Wi-Fi-யில் உள்ள தொலைபேசிகளும் டேப்லெட்டுகளும் கணினியின் முகவரியைப் பயன்படுத்தும், எ.கா. http://192.168.1.20:8000';
+
+  @override
+  String get serverSheetLabel => 'சேவையக URL';
+
+  @override
+  String get serverSheetReset => 'மீட்டமை';
+
+  @override
+  String get serverSheetSave => 'சேமி';
+
+  @override
   String get appTagline => 'ஒளிமயமான நாட்களுக்கான AI துணை';
 
   @override
@@ -159,6 +274,9 @@ class L10nTa extends L10n {
       'இன்னும் நினைவுகள் இல்லை. உங்கள் குடும்பத்தினர் சேர்க்கலாம்.';
 
   @override
+  String get memoryPlaceholder => 'நினைவு';
+
+  @override
   String get call => 'அழை';
 
   @override
@@ -172,6 +290,9 @@ class L10nTa extends L10n {
 
   @override
   String get didYouTakeIt => 'எடுத்துக்கொண்டீர்களா?';
+
+  @override
+  String get cancel => 'வேண்டாம்';
 
   @override
   String get yes => 'ஆமா';
@@ -282,6 +403,16 @@ class L10nTa extends L10n {
 
   @override
   String get pairButton => 'இணை';
+
+  @override
+  String get alarmPermissionTitle => 'இன்னும் ஒரு படி';
+
+  @override
+  String get alarmPermissionBody =>
+      'AUNiM உங்கள் நினைவூட்டல்களைச் சரியான நேரத்தில் அழைக்க Android இப்போது அனுமதி கேட்கும். தயவுசெய்து அதை இயக்கி, பிறகு இங்கு திரும்பி வாருங்கள்.';
+
+  @override
+  String get alarmPermissionButton => 'தொடரவும்';
 
   @override
   String get pairingCode => 'இணைப்புக் குறியீடு';
@@ -504,6 +635,9 @@ class L10nTaLatn extends L10nTa {
       'Innum nyabagangal illa. Unga kudumbathinar serkkalaam.';
 
   @override
+  String get memoryPlaceholder => 'Nyabagam';
+
+  @override
   String get call => 'Call';
 
   @override
@@ -517,6 +651,9 @@ class L10nTaLatn extends L10nTa {
 
   @override
   String get didYouTakeIt => 'Eduthukkiteengala?';
+
+  @override
+  String get cancel => 'Vendaam';
 
   @override
   String get yes => 'Aamaa';

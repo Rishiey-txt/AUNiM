@@ -126,13 +126,25 @@ class BigTile extends StatelessWidget {
         onTap: onTap,
         padding: const EdgeInsets.all(18),
         child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: PatientTokens.touchMin + 40),
-          child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-            IconBadge(icon, color: color, size: 58),
-            const SizedBox(height: 10),
-            Text(title, style: context.text.titleLarge, textAlign: TextAlign.center),
-            Text(subtitle, style: context.text.bodyMedium?.copyWith(color: context.inkSoft), textAlign: TextAlign.center),
-          ]),
+          constraints: const BoxConstraints(minHeight: PatientTokens.touchMin),
+          child: LayoutBuilder(builder: (_, c) {
+            // A full-width tile reads left to right, so long words are never broken in half.
+            final row = c.maxWidth >= 260;
+            final badge = IconBadge(icon, color: color, size: 58);
+            final align = row ? TextAlign.start : TextAlign.center;
+            final copy = [
+              Text(title, style: context.text.titleLarge, textAlign: align),
+              Text(subtitle, style: context.text.bodyMedium?.copyWith(color: context.inkSoft), textAlign: align),
+            ];
+            if (!row) {
+              return Column(mainAxisAlignment: MainAxisAlignment.center, children: [badge, const SizedBox(height: 10), ...copy]);
+            }
+            return Row(children: [
+              badge,
+              const SizedBox(width: 16),
+              Expanded(child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: copy)),
+            ]);
+          }),
         ),
       );
 }

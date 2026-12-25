@@ -13,7 +13,7 @@ from sqlalchemy.orm import Session
 from aunim.activity.models import ConversationSession, ConversationTurn
 from aunim.ai_gateway import fallbacks as fb
 from aunim.ai_gateway import pipeline
-from aunim.ai_gateway.adapters.llm_llamacpp import get_llm
+from aunim.ai_gateway.adapters.llm import get_llm
 from aunim.ai_gateway.adapters.speech import SpeechUnavailable, get_stt, get_tts
 from aunim.core.authz import Actor, current_actor, current_device
 from aunim.core.clock import utcnow
@@ -32,7 +32,7 @@ MAX_AUDIO = 8 * 1024 * 1024
 @router.get("/status")
 def ai_status(_: Actor = Depends(current_actor)) -> dict[str, Any]:
     return {"llm": get_llm().healthy(), "stt": get_stt().healthy(), "tts": get_tts().healthy(),
-            "models": {"llm": "Tamil-LM-2B (llama.cpp)", "stt": "IndicConformer 600M", "tts": "IndicF5"}}
+            "models": {"llm": "Sarvam 105B (conversations)", "stt": "Saaras v4", "tts": "Bulbul v4 Flash"}}
 
 
 class SessionIn(BaseModel):
@@ -174,7 +174,7 @@ def tts_audio(key: str, exp: int = Query(...), sig: str = Query(...)) -> FileRes
     path = get_tts().path(key)
     if not path.exists():
         raise NotFound("audio")
-    return FileResponse(path, media_type="audio/mp4", headers={"Cache-Control": "private, max-age=86400"})
+    return FileResponse(path, media_type="audio/wav", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/sessions")

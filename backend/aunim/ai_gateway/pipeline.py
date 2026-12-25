@@ -1,21 +1,24 @@
 """Per-turn companion pipeline (D2.4.1).
 
-audio -> STT (IndicConformer) -> language ID -> intent (rules, then Tamil-LM-2B) -> context pack -> reply
+audio -> STT (Sarvam Saaras) -> language ID -> intent (rules, then Sarvam's chat model) -> context pack -> reply
 (grounded composer, optionally re-phrased by the LLM; LLM narration for reminiscence/small talk) -> validators ->
-one constrained retry -> fallback -> TTS (IndicF5 for Tamil, device voice otherwise).
+one constrained retry -> fallback -> TTS (Sarvam Bulbul for Tamil, device voice otherwise).
 
 Facts about the patient's life are produced by the composer from records, so they are grounded by construction.
-The LLM's free text is accepted only if every validator passes."""
+The LLM's free text is accepted only if every validator passes. AUNiM runs no self-hosted model: both STT/TTS
+and the LLM are Sarvam API calls, so the companion is unavailable (falls back to curated replies and the
+device's own voice) whenever Sarvam is unreachable or AUNIM_SARVAM_API_KEY is unset."""
 
 from __future__ import annotations
 
 import re
 import threading
 import time
+from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, wait
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
-from typing import Any, Callable
+from typing import Any
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -23,7 +26,7 @@ from sqlalchemy.orm import Session
 from aunim.ai_gateway import context_packs as packs
 from aunim.ai_gateway import fallbacks as fb
 from aunim.ai_gateway import intents, prompts, tamil_speech
-from aunim.ai_gateway.adapters.llm_llamacpp import LLMUnavailable, get_llm
+from aunim.ai_gateway.adapters.llm import LLMUnavailable, get_llm
 from aunim.ai_gateway.adapters.speech import get_tts
 from aunim.ai_gateway.language import detect_language, phonetic_key, script_of, words
 from aunim.ai_gateway.validators import (
@@ -195,19 +198,10 @@ class Pipeline:
         self.lat["intent"] = int((time.perf_counter() - ti) * 1000)
 
         intent, detail = res.intent, res.detail
-        # Consistent answers to repeated identical questions within a session (T4.10 #3).
-        key = f"{intent}|{out_lang}|{_norm(text)}"
-        if intent in ("schedule_question", "medication_question", "meal_question", "person_question") and key in self.state.answers:
-            cached = self.state.answers[key]
-            return self._finish(inp, intent, "cache", in_lang, out_lang, fb.Composed(cached["text"], cached["cited"],
-                                cached["uncertainty"]), cached["source"], t0)
-
+        # Read caregiver records again on every turn so an edited or elapsed plan takes effect.
         handler = getattr(self, f"_h_{intent}", self._h_smalltalk)
         out = handler(text=text, detail=detail, inp=inp, in_lang=in_lang, out_lang=out_lang, mentioned=mentioned,
                       all_names=all_names, t0=t0, intent_source=res.source)
-        if intent in ("schedule_question", "medication_question", "meal_question", "person_question"):
-            self.state.answers[key] = {"text": {out_lang: out.text, "ta": out.tts_text if out.tts_language == "ta" else out.text},
-                                       "cited": out.cited, "uncertainty": out.uncertainty, "source": out.reply_source}
         return out
 
     # --- helpers ----------------------------------------------------------------------------------------------
@@ -231,7 +225,8 @@ class Pipeline:
                 active: dict[str, Any] | None = None, pack_ids: set[str] | None = None) -> TurnOutput:
         reply = text if text is not None else composed.get(out_lang)
         # TTS text: Thanglish composer replies are spoken from their Tamil-script twin by the Tamil voice (D2.4.3).
-        if text is None and out_lang == "ta-Latn" and composed.text.get("ta"):
+        # A re-phrasing carries the same facts as its source, so the Tamil twin still says what is on screen.
+        if (text is None or source == "llm_rephrase") and out_lang == "ta-Latn" and composed.text.get("ta"):
             tts_text, tts_lang = composed.text["ta"], "ta"
         else:
             tts_text, tts_lang = reply, out_lang
@@ -246,7 +241,7 @@ class Pipeline:
                          text=reply, tts_text=tts_text, tts_language=tts_lang, reply_source=source, cited=composed.cited,
                          uncertainty=composed.uncertainty, action=action, validator_results=self.validator_log,
                          latency_ms=self.lat, suggested_memory_id=suggested_memory_id, next_reminder_stage=next_stage)
-        self.state.last_reply = {"composed": composed, "text": reply, "lang": out_lang}
+        self.state.last_reply = {"composed": composed, "text": reply, "lang": out_lang, "source": source}
         if inp.text:
             self.state.history.append((inp.text, reply))
             self.state.history = self.state.history[-6:]
@@ -305,7 +300,8 @@ class Pipeline:
             return self._finish(inp, "repeat", intent_source, in_lang, out_lang, fb.FALLBACK, "fallback", t0)
         composed: fb.Composed = last["composed"]
         text = last["text"] if last["lang"] == out_lang else None
-        return self._finish(inp, "repeat", intent_source, in_lang, out_lang, composed, "composer", t0, text=text)
+        source = last["source"] if text is not None and last["source"] == "llm_rephrase" else "composer"
+        return self._finish(inp, "repeat", intent_source, in_lang, out_lang, composed, source, t0, text=text)
 
     def _h_reminder_response(self, *, detail: str | None, inp: TurnInput, in_lang: str, out_lang: str, t0: float,
                              intent_source: str, **_: Any) -> TurnOutput:
@@ -470,14 +466,14 @@ class Pipeline:
 # --- TTS ---------------------------------------------------------------------------------------------------------
 
 
-_tts_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="indicf5")
+_tts_pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="sarvamtts")
 
 
 def synthesize_segments(out: TurnOutput, patient: Patient) -> list[dict[str, Any]]:
-    """IndicF5 for Tamil script; platform voice for English and for Latin-script Thanglish (OD-03/OD-04).
+    """Sarvam's Bulbul voice for Tamil script; platform voice for English and for Latin-script Thanglish (OD-03/OD-04).
 
-    A Tamil reply is split by script: Tamil runs (numbers spelled out) go to IndicF5, Latin runs such as medicine names
-    are read verbatim by the device's English voice. If IndicF5 cannot finish within the budget, the whole reply is
+    A Tamil reply is split by script: Tamil runs (numbers spelled out) go to Bulbul, Latin runs such as medicine names
+    are read verbatim by the device's English voice. If Bulbul cannot finish within the budget, the whole reply is
     spoken by the device's Tamil voice right away while synthesis completes in the background to warm the cache."""
     ts = time.perf_counter()
     device_ta = [{"lang": "ta", "text": out.text, "device_tts": {"locale": "ta-IN", "text": out.tts_text}}]
@@ -497,7 +493,7 @@ def synthesize_segments(out: TurnOutput, patient: Patient) -> list[dict[str, Any
                 if kind == "ta":
                     key = jobs[i].result()
                     segs.append({"lang": "ta", "text": t, "audio_url": sign_path(f"/v1/conversation/tts/{key}", 3600),
-                                 "engine": "indicf5"})
+                                 "engine": "bulbul:v4-flash" if key.startswith("s") else "indicf5"})
                 else:
                     segs.append({"lang": "en", "text": t, "device_tts": {"locale": "en-IN", "text": t}})
     else:

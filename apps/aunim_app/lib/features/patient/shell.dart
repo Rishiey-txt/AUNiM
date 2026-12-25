@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
+import '../../core/widgets/liquid_glass.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/device_service.dart';
 import 'family_page.dart';
@@ -37,20 +38,27 @@ class _PatientShellState extends ConsumerState<PatientShell> {
   }
 
   int get _index => switch (widget.section) {
-        'memories' => 1,
-        'today' || 'routine' => 2,
-        _ => 0,
-      };
+    'memories' => 1,
+    'today' || 'routine' => 2,
+    _ => 0,
+  };
 
   Widget get _page => switch (widget.section) {
-        'memories' => const MemoriesPage(),
-        'today' => const TodayPage(),
-        'routine' => const RoutinePage(),
-        'family' => const PatientFamilyPage(),
-        'talk' => const TalkPage(),
-        'settings' => const PatientSettingsPage(),
-        _ => const HomePage(),
-      };
+    'memories' => const MemoriesPage(),
+    'today' => const TodayPage(),
+    'routine' => const RoutinePage(),
+    'family' => const PatientFamilyPage(),
+    'talk' => const TalkPage(),
+    'settings' => const PatientSettingsPage(),
+    _ => const HomePage(),
+  };
+
+  Widget get _pageWithOfflineNotice => Column(
+    children: [
+      if (widget.section != 'talk') const _OfflineNotice(),
+      Expanded(child: _page),
+    ],
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -65,61 +73,129 @@ class _PatientShellState extends ConsumerState<PatientShell> {
     if (context.isWide) {
       return Scaffold(
         body: SafeArea(
-          child: Row(children: [
-            Container(
-              width: 210,
-              color: context.cardColor,
-              padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
-              child: Column(children: [
-                const Wordmark(size: 22),
-                const SizedBox(height: 28),
-                for (var i = 0; i < dests.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 8),
-                    child: Material(
-                      color: _index == i ? AppColors.peach : Colors.transparent,
-                      borderRadius: BorderRadius.circular(18),
-                      child: InkWell(
-                        borderRadius: BorderRadius.circular(18),
-                        onTap: () => context.go(dests[i].$3),
-                        child: Container(
-                          constraints: const BoxConstraints(minHeight: PatientTokens.touchMin),
-                          padding: const EdgeInsets.symmetric(horizontal: 14),
-                          child: Row(children: [
-                            Icon(dests[i].$1, size: 30, color: _index == i ? AppColors.orangeDeep : context.inkSoft),
-                            const SizedBox(width: 12),
-                            Expanded(child: Text(dests[i].$2, style: context.text.titleMedium)),
-                          ]),
+          child: Row(
+            children: [
+              Container(
+                width: 210,
+                color: context.cardColor,
+                padding: const EdgeInsets.fromLTRB(14, 20, 14, 20),
+                child: Column(
+                  children: [
+                    const Wordmark(size: 22),
+                    const SizedBox(height: 28),
+                    for (var i = 0; i < dests.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 8),
+                        child: Material(
+                          color: _index == i
+                              ? AppColors.peach
+                              : Colors.transparent,
+                          borderRadius: BorderRadius.circular(18),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(18),
+                            onTap: () => context.go(dests[i].$3),
+                            child: Container(
+                              constraints: const BoxConstraints(
+                                minHeight: PatientTokens.touchMin,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    dests[i].$1,
+                                    size: 30,
+                                    color: _index == i
+                                        ? AppColors.orangeDeep
+                                        : context.inkSoft,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      dests[i].$2,
+                                      style: context.text.titleMedium,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ),
-                const Spacer(),
-                sos,
-              ]),
-            ),
-            VerticalDivider(width: 1, color: context.line),
-            Expanded(child: _page),
-          ]),
+                    const Spacer(),
+                    sos,
+                  ],
+                ),
+              ),
+              VerticalDivider(width: 1, color: context.line),
+              Expanded(child: _pageWithOfflineNotice),
+            ],
+          ),
         ),
       );
     }
     return Scaffold(
-      body: SafeArea(bottom: false, child: _page),
-      floatingActionButton: widget.section == 'talk' ? null : sos,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      bottomNavigationBar: NavigationBar(
-        height: 74,
-        selectedIndex: _index,
-        backgroundColor: context.cardColor,
-        onDestinationSelected: (i) => context.go(dests[i].$3),
-        destinations: [
-          for (final d in dests)
-            NavigationDestination(icon: Icon(d.$1, size: 32), label: d.$2),
+      body: SafeArea(bottom: false, child: _pageWithOfflineNotice),
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Align(alignment: Alignment.centerRight, child: sos),
+          ),
+          FloatingNavBar(
+            items: [for (final d in dests) (d.$1, d.$2)],
+            selected: _index,
+            onSelected: (i) => context.go(dests[i].$3),
+          ),
         ],
       ),
     );
   }
+}
+
+class _OfflineNotice extends StatelessWidget {
+  const _OfflineNotice();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: DeviceService.instance,
+    builder: (context, _) {
+      if (DeviceService.instance.online) return const SizedBox.shrink();
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+          decoration: BoxDecoration(
+            color: AppColors.amber.withValues(alpha: 0.12),
+            border: Border.all(color: AppColors.amber.withValues(alpha: 0.28)),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Icon(
+                Icons.cloud_off_rounded,
+                color: AppColors.amber,
+                size: 22,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  L10n.of(context).offlineStatus,
+                  style: context.text.bodySmall?.copyWith(
+                    color: context.inkSoft,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
 }
 
 class _SosButton extends StatelessWidget {
@@ -128,66 +204,120 @@ class _SosButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Semantics(
-        button: true,
-        label: 'SOS emergency',
-        child: SizedBox(
-          width: context.isWide ? double.infinity : 84,
-          height: 84,
-          child: FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.red,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(context.isWide ? 22 : 42)),
-              padding: EdgeInsets.zero,
-            ),
-            onPressed: () => context.push('/p/sos'),
-            child: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 26, letterSpacing: 1)),
+    button: true,
+    label: 'SOS emergency',
+    child: SizedBox(
+      width: context.isWide ? double.infinity : PatientTokens.touchMin,
+      height: context.isWide ? 84 : PatientTokens.touchMin,
+      child: FilledButton(
+        style: FilledButton.styleFrom(
+          backgroundColor: AppColors.red,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(context.isWide ? 22 : 42),
+          ),
+          padding: EdgeInsets.zero,
+        ),
+        onPressed: () => context.push('/p/sos'),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: Colors.white,
+            fontWeight: FontWeight.w900,
+            fontSize: context.isWide ? 26 : 20,
+            letterSpacing: 1,
           ),
         ),
-      );
+      ),
+    ),
+  );
 }
 
 /// Shared header: greeting + date line + settings gear (PIN-gated).
 class PatientHeader extends StatelessWidget {
-  const PatientHeader({super.key, required this.title, this.subtitle, this.back = false, this.trailing});
+  const PatientHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.back = false,
+    this.trailing,
+  });
   final String title;
   final String? subtitle;
   final bool back;
   final Widget? trailing;
 
   @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-        child: Row(children: [
-          if (back)
-            IconButton(
-              iconSize: 34,
-              constraints: const BoxConstraints(minWidth: PatientTokens.touchMin, minHeight: PatientTokens.touchMin),
-              onPressed: () => context.canPop() ? context.pop() : context.go('/p/home'),
-              icon: const Icon(Icons.arrow_back_rounded),
+  Widget build(BuildContext context) {
+    final textScale =
+        (context.text.bodyLarge?.fontSize ?? PatientTokens.bodyMin) /
+        PatientTokens.bodyMin;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: LiquidGlassSurface(
+        borderRadius: 24,
+        padding: EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: subtitle == null ? 0 : 8,
+        ),
+        child: Row(
+          children: [
+            if (back)
+              IconButton(
+                iconSize: 34,
+                constraints: const BoxConstraints(
+                  minWidth: PatientTokens.touchMin,
+                  minHeight: PatientTokens.touchMin,
+                ),
+                onPressed: () =>
+                    context.canPop() ? context.pop() : context.go('/p/home'),
+                icon: const Icon(Icons.arrow_back_rounded),
+              ),
+            Expanded(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(
+                  minHeight: subtitle == null ? 0 : 60,
+                ),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  mainAxisAlignment: subtitle == null
+                      ? MainAxisAlignment.center
+                      : MainAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: context.text.headlineLarge?.copyWith(
+                        fontSize: PatientTokens.headerTitle * textScale,
+                        height: 1.2,
+                      ),
+                    ),
+                    if (subtitle != null)
+                      Text(
+                        subtitle!,
+                        style: context.text.bodySmall?.copyWith(
+                          color: context.inkSoft,
+                          fontSize: PatientTokens.headerSubtitle * textScale,
+                          height: 1.2,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
             ),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(title, style: context.text.headlineLarge),
-              if (subtitle != null) Text(subtitle!, style: context.text.bodyLarge?.copyWith(color: context.inkSoft)),
-            ]),
-          ),
-          ?trailing,
-          ListenableBuilder(
-            listenable: DeviceService.instance,
-            builder: (_, _) => DeviceService.instance.online
-                ? const SizedBox.shrink()
-                : Padding(
-                    padding: const EdgeInsets.only(right: 4),
-                    child: Icon(Icons.cloud_off_rounded, color: context.inkSoft, size: 28),
-                  ),
-          ),
-          IconButton(
-            iconSize: 30,
-            tooltip: L10n.of(context).settings,
-            constraints: const BoxConstraints(minWidth: PatientTokens.touchMin, minHeight: PatientTokens.touchMin),
-            onPressed: () => context.go('/p/settings'),
-            icon: Icon(Icons.settings_outlined, color: context.inkSoft),
-          ),
-        ]),
-      );
+            ?trailing,
+            IconButton(
+              iconSize: 30,
+              tooltip: L10n.of(context).settings,
+              constraints: const BoxConstraints(
+                minWidth: PatientTokens.touchMin,
+                minHeight: PatientTokens.touchMin,
+              ),
+              onPressed: () => context.go('/p/settings'),
+              icon: Icon(Icons.settings_outlined, color: context.inkSoft),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

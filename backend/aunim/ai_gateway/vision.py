@@ -1,4 +1,4 @@
-"""Photo description drafts via the Tamil-LM-2B vision projector (mmproj) on llama.cpp.
+"""Photo description drafts via Sarvam's chat completions API.
 
 Output is only ever stored as an `ai_draft` awaiting caregiver review (INV-10)."""
 
@@ -7,7 +7,7 @@ from __future__ import annotations
 import base64
 from typing import Any
 
-from aunim.ai_gateway.adapters.llm_llamacpp import LLMUnavailable, get_llm
+from aunim.ai_gateway.adapters.llm import LLMUnavailable, get_llm
 from aunim.core.errors import Unavailable
 from aunim.media.service import path_for
 
@@ -31,7 +31,7 @@ def describe_photo(storage_key: str) -> tuple[str, dict[str, Any]]:
             temperature=0.2,
         )
     except LLMUnavailable as exc:
-        raise Unavailable("The local AI model is not running. Start it with `make llm`.", code="model_unavailable") from exc
+        raise Unavailable("The AI model is not available. Check AUNIM_SARVAM_API_KEY.", code="model_unavailable") from exc
     text = " ".join(res.text.split())
-    return text, {"provider": getattr(llm, "provider", "llama.cpp"), "model": res.model, "prompt_version": PROMPT_VERSION,
+    return text, {"provider": getattr(llm, "provider", "sarvam"), "model": res.model, "prompt_version": PROMPT_VERSION,
                   "latency_ms": res.latency_ms}

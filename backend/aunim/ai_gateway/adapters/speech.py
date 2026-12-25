@@ -1,10 +1,9 @@
-"""STT (IndicConformer) and TTS (IndicF5) adapters for the self-hosted model services in models/."""
+"""STT (Sarvam Saaras) and TTS (Sarvam Bulbul) adapters. AUNiM is API-only: no self-hosted speech models."""
 
 from __future__ import annotations
 
+import base64
 import hashlib
-import subprocess
-import tempfile
 import time
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +11,7 @@ from pathlib import Path
 import httpx
 
 from aunim.core.config import get_settings
+from aunim.system import runtime
 
 
 class SpeechUnavailable(RuntimeError):
@@ -27,96 +27,84 @@ class STTResult:
     engine: str
 
 
-class IndicConformerSTT:
-    """Talks to models/stt_service (ai4bharat/indic-conformer-600m-multilingual, RNNT decoding)."""
-
-    engine = "indicconformer"
-    supported = {"ta"}
-
-    def __init__(self, base_url: str | None = None) -> None:
-        self.base_url = (base_url or get_settings().stt_base_url).rstrip("/")
+class SarvamSTT:
+    engine = "saaras:v4"
 
     def healthy(self) -> bool:
-        try:
-            return httpx.get(f"{self.base_url}/health", timeout=2).json().get("ready") is True
-        except (httpx.HTTPError, ValueError):
-            return False
+        return bool(runtime.effective(get_settings().sarvam_api_key))
 
     def transcribe(self, audio: bytes, mime: str, language: str = "ta") -> STTResult:
-        if language not in self.supported:
-            raise SpeechUnavailable(f"IndicConformer does not transcribe '{language}'")
-        t0 = time.perf_counter()
+        settings = get_settings()
+        start = time.perf_counter()
         try:
-            r = httpx.post(f"{self.base_url}/transcribe", data={"language": language},
-                           files={"audio": ("audio", audio, mime or "application/octet-stream")},
-                           timeout=get_settings().model_timeout_seconds)
-            r.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise SpeechUnavailable(type(exc).__name__) from exc
-        data = r.json()
-        return STTResult(text=str(data.get("text", "")).strip(), language=language, confidence=data.get("confidence"),
-                         latency_ms=int((time.perf_counter() - t0) * 1000), engine=self.engine)
+            response = httpx.post(
+                f"{settings.sarvam_base_url.rstrip('/')}/speech-to-text",
+                headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
+                data={"model": self.engine, "mode": "codemix" if language == "ta-Latn" else "transcribe"},
+                files={"file": ("speech.m4a", audio, mime or "audio/mp4")},
+                timeout=settings.sarvam_timeout_seconds,
+            )
+            response.raise_for_status()
+            result = response.json()
+            return STTResult(str(result["transcript"]).strip(), language, None,
+                             int((time.perf_counter() - start) * 1000), self.engine)
+        except (httpx.HTTPError, ValueError, KeyError) as exc:
+            raise SpeechUnavailable("sarvam_stt_unavailable") from exc
 
 
-class IndicF5TTS:
-    """Talks to models/tts_service (ai4bharat/IndicF5). Output is cached on disk by content hash."""
+class SarvamTTS:
+    engine = "bulbul:v4-flash"
 
-    engine = "indicf5"
-
-    def __init__(self, base_url: str | None = None) -> None:
-        self.base_url = (base_url or get_settings().tts_base_url).rstrip("/")
+    def __init__(self) -> None:
         self.cache_dir = get_settings().media_dir.parent / "tts_cache"
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
     def healthy(self) -> bool:
-        try:
-            return httpx.get(f"{self.base_url}/health", timeout=2).json().get("ready") is True
-        except (httpx.HTTPError, ValueError):
-            return False
+        return bool(runtime.effective(get_settings().sarvam_api_key))
 
     @staticmethod
     def cache_key(text: str, voice: str, rate: str) -> str:
-        return hashlib.sha256(f"indicf5|{voice}|{rate}|{text}".encode()).hexdigest()[:40]
+        return hashlib.sha256(f"bulbul:v4-flash|ta-IN|{voice}|{rate}|{text}".encode()).hexdigest()[:40]
 
     def path(self, key: str) -> Path:
-        return self.cache_dir / f"{key}.m4a"
+        return self.cache_dir / f"{key}.wav"
 
     def synthesize(self, text: str, voice: str = "female_ta", rate: str = "slow") -> str:
         """Return a cache key for audio of `text`; synthesises on a cache miss."""
+        settings = get_settings()
         key = self.cache_key(text, voice, rate)
-        out = self.path(key)
-        if out.exists():
+        output = self.path(key)
+        if output.exists():
             return key
         try:
-            r = httpx.post(f"{self.base_url}/synthesize", json={"text": text, "voice": voice},
-                           timeout=get_settings().model_timeout_seconds)
-            r.raise_for_status()
-        except httpx.HTTPError as exc:
-            raise SpeechUnavailable(type(exc).__name__) from exc
-        tempo = "0.85" if rate == "slow" else "1.0"
-        with tempfile.TemporaryDirectory() as tmp:
-            wav = Path(tmp) / "in.wav"
-            wav.write_bytes(r.content)
-            res = subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", str(wav), "-af", f"atempo={tempo},loudnorm",
-                                  "-ac", "1", "-c:a", "aac", "-b:a", "64k", str(out)], capture_output=True, timeout=120)
-        if res.returncode != 0:
-            raise SpeechUnavailable("transcode_failed")
-        return key
+            response = httpx.post(
+                f"{settings.sarvam_base_url.rstrip('/')}/text-to-speech",
+                headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
+                json={"text": text, "language_code": "ta-IN", "model": self.engine,
+                      "speaker": "simran_en_customer", "pace": 0.85 if rate == "slow" else 1.0,
+                      "output_audio_codec": "wav"},
+                timeout=settings.sarvam_timeout_seconds,
+            )
+            response.raise_for_status()
+            output.write_bytes(base64.b64decode(response.json()["audios"][0]))
+            return key
+        except (httpx.HTTPError, ValueError, KeyError, IndexError) as exc:
+            raise SpeechUnavailable("sarvam_tts_unavailable") from exc
 
 
-_stt: IndicConformerSTT | None = None
-_tts: IndicF5TTS | None = None
+_stt: SarvamSTT | None = None
+_tts: SarvamTTS | None = None
 
 
-def get_stt() -> IndicConformerSTT:
+def get_stt() -> SarvamSTT:
     global _stt
     if _stt is None:
-        _stt = IndicConformerSTT()
+        _stt = SarvamSTT()
     return _stt
 
 
-def get_tts() -> IndicF5TTS:
+def get_tts() -> SarvamTTS:
     global _tts
     if _tts is None:
-        _tts = IndicF5TTS()
+        _tts = SarvamTTS()
     return _tts

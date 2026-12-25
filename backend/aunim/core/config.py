@@ -57,16 +57,15 @@ class Settings(BaseSettings):
     max_audio_bytes: int = 30 * 1024 * 1024
     max_video_bytes: int = 200 * 1024 * 1024
 
-    # Self-hosted open-source model services (D1 profile P1).
-    llm_base_url: str = "http://127.0.0.1:8081"  # llama.cpp llama-server running Tamil-LM-2B (GGUF)
-    llm_model_name: str = "tamil-lm-2b-instruct"
+    # AUNiM is API-only: no self-hosted model services. All speech and chat go through Sarvam.
+    llm_model_name: str = "sarvam-105b-conversations"  # Sarvam's own chat model, tuned for real-time dialogue
     llm_timeout_seconds: float = 60.0
     llm_rephrase_facts: bool = True
-    stt_base_url: str = "http://127.0.0.1:8082"  # IndicConformer service (models/stt_service)
-    tts_base_url: str = "http://127.0.0.1:8083"  # IndicF5 service (models/tts_service)
-    model_timeout_seconds: float = 120.0
-    # Tamil replies always wait for the IndicF5 voice (~6 s per Tamil part on an M4). The device's own voice is used only
-    # if IndicF5 is down, fails, or exceeds this safety limit; the audio still finishes in the background and is cached.
+    sarvam_api_key: str = ""
+    sarvam_base_url: str = "https://api.sarvam.ai"
+    sarvam_timeout_seconds: float = 15.0
+    # Tamil replies always wait for the Sarvam voice (Bulbul v4 Flash). The device's own voice is used only if
+    # Sarvam is down, fails, or exceeds this safety limit; the audio still finishes in the background and is cached.
     tts_budget_seconds: float = 60.0
 
     # Non-emergency caregiver requests from the companion (e.g. "wants water").

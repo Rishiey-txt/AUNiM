@@ -10,6 +10,118 @@ class L10nEn extends L10n {
   L10nEn([String locale = 'en']) : super(locale);
 
   @override
+  String get connectTitle => 'Connect AUNiM';
+
+  @override
+  String get connectSubtitle =>
+      'Enter the API key your family set up for this AUNiM server.';
+
+  @override
+  String get connectHint => 'API key';
+
+  @override
+  String get connectButton => 'Connect';
+
+  @override
+  String get connectServerLink => 'Server address';
+
+  @override
+  String get connectDontHaveKey =>
+      'Don\'t have a key? Ask whoever set up this AUNiM server.';
+
+  @override
+  String get connectError => 'That didn\'t work. Check the key and try again.';
+
+  @override
+  String get landingHeroLine1 => 'A familiar voice,';
+
+  @override
+  String get landingHeroLine2 => 'close at hand';
+
+  @override
+  String get landingHeroBody =>
+      'Talk, hear what comes next, and stay close to family.';
+
+  @override
+  String get landingGetStarted => 'Get Started';
+
+  @override
+  String get landingLearnMore => 'Learn More';
+
+  @override
+  String get landingVoiceLanguages => 'Voice in Tamil, English and Thanglish';
+
+  @override
+  String get landingNavVoice => 'Voice';
+
+  @override
+  String get landingNavMemories => 'Memories';
+
+  @override
+  String get landingNavReminders => 'Reminders';
+
+  @override
+  String get landingNavCare => 'Care';
+
+  @override
+  String get landingRevokedNotice =>
+      'This device was disconnected by a caregiver. Its local patient data has been erased.';
+
+  @override
+  String get landingOk => 'OK';
+
+  @override
+  String get landingAboutTitle => 'What AUNiM does';
+
+  @override
+  String get landingAboutVoiceTitle => 'Talks in Tamil, English and Thanglish';
+
+  @override
+  String get landingAboutVoiceBody =>
+      'Answers only from information your family has recorded — it says \"I don\'t know\" instead of guessing.';
+
+  @override
+  String get landingAboutRemindersTitle => 'Reminders that really ring';
+
+  @override
+  String get landingAboutRemindersBody =>
+      'Scheduled on the device itself, so they work with the app closed, offline and after a restart.';
+
+  @override
+  String get landingAboutMemoriesTitle => 'Family memories';
+
+  @override
+  String get landingAboutMemoriesBody =>
+      'Photos, stories and recorded voices, curated by caregivers and available offline.';
+
+  @override
+  String get landingAboutSosTitle => 'Honest SOS';
+
+  @override
+  String get landingAboutSosBody =>
+      'Shows \"sent\" only when a caregiver\'s phone has actually received it.';
+
+  @override
+  String get landingAboutDisclaimer =>
+      'AUNiM is a companion and care-coordination tool. It does not diagnose or give medical advice.';
+
+  @override
+  String get serverSheetTitle => 'AUNiM server';
+
+  @override
+  String get serverSheetBody =>
+      'Phones and tablets on the same Wi-Fi use the computer\'s address, e.g. http://192.168.1.20:8000';
+
+  @override
+  String get serverSheetLabel => 'Server URL';
+
+  @override
+  String get serverSheetReset => 'Reset';
+
+  @override
+  String get serverSheetSave => 'Save';
+
+  @override
   String get appTagline => 'An AI Companion for Brighter Days';
 
   @override
@@ -158,6 +270,9 @@ class L10nEn extends L10n {
   String get noMemoriesYet => 'No memories yet. Your family can add them.';
 
   @override
+  String get memoryPlaceholder => 'Memory';
+
+  @override
   String get call => 'Call';
 
   @override
@@ -171,6 +286,9 @@ class L10nEn extends L10n {
 
   @override
   String get didYouTakeIt => 'Did you take it?';
+
+  @override
+  String get cancel => 'Cancel';
 
   @override
   String get yes => 'Yes';
@@ -280,6 +398,16 @@ class L10nEn extends L10n {
 
   @override
   String get pairButton => 'Connect';
+
+  @override
+  String get alarmPermissionTitle => 'One more step';
+
+  @override
+  String get alarmPermissionBody =>
+      'Android will now ask to let AUNiM ring your reminders on time. Please turn it on, then come back here.';
+
+  @override
+  String get alarmPermissionButton => 'Continue';
 
   @override
   String get pairingCode => 'Pairing code';

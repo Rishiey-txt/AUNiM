@@ -68,6 +68,9 @@ class _PairingPageState extends ConsumerState<PairingPage> {
         'name': model,
       }) as Json;
       // Reminder setup: notifications (and exact alarms / full-screen on Android) and the microphone.
+      // On Android 12+ requesting the exact-alarm permission jumps straight to a system settings screen
+      // with no explanation, which is disorienting; tell the patient what to expect first.
+      if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android && mounted) await _explainAlarmPermission();
       await OsNotifications.instance.requestPermissions();
       await AudioService.instance.micPermission();
       await ref.read(sessionProvider.notifier).devicePaired(res);
@@ -76,6 +79,19 @@ class _PairingPageState extends ConsumerState<PairingPage> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _explainAlarmPermission() async {
+    final t = L10n.of(context);
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(t.alarmPermissionTitle),
+        content: Text(t.alarmPermissionBody),
+        actions: [FilledButton(onPressed: () => Navigator.of(dialogContext).pop(), child: Text(t.alarmPermissionButton))],
+      ),
+    );
   }
 
   @override
@@ -104,7 +120,7 @@ class _PairingPageState extends ConsumerState<PairingPage> {
               textAlign: TextAlign.center,
               inputFormatters: [FilteringTextInputFormatter.digitsOnly, LengthLimitingTextInputFormatter(8)],
               style: context.text.displayMedium?.copyWith(letterSpacing: 10),
-              decoration: InputDecoration(hintText: '• • • • • • • •', hintStyle: TextStyle(color: context.inkSoft.withValues(alpha: 0.4)), labelText: t.pairingCode),
+              decoration: InputDecoration(hintText: '••••••••', hintStyle: TextStyle(color: context.inkSoft.withValues(alpha: 0.4), letterSpacing: 6), labelText: t.pairingCode),
               onSubmitted: (_) => _pair(),
             ),
             if (_error != null) ...[

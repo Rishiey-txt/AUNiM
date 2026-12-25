@@ -9,6 +9,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/liquid_glass.dart';
 import '../../services/caregiver_inbox.dart';
 import 'activity_page.dart';
 import 'alerts_page.dart';
@@ -63,16 +64,25 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
   void initState() {
     super.initState();
     // Device events (reminder answers, SOS, memory views) arrive continuously; keep visible data fresh.
-    _refresh = Timer.periodic(const Duration(seconds: 20), (_) => ref.invalidate(apiGet));
+    _refresh = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => ref.invalidate(apiGet),
+    );
     _sub = CaregiverInbox.instance.incoming.listen((n) {
       if (!mounted) return;
       final sos = n['kind'] == 'sos';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        backgroundColor: sos ? AppColors.red : AppColors.ink,
-        duration: Duration(seconds: sos ? 12 : 6),
-        content: Text('${n['title']}'),
-        action: SnackBarAction(label: 'Open', textColor: Colors.white, onPressed: () => context.go('/c/alerts')),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          backgroundColor: sos ? AppColors.red : AppColors.ink,
+          duration: Duration(seconds: sos ? 12 : 6),
+          content: Text('${n['title']}'),
+          action: SnackBarAction(
+            label: 'Open',
+            textColor: Colors.white,
+            onPressed: () => context.go('/c/alerts'),
+          ),
+        ),
+      );
     });
   }
 
@@ -84,20 +94,20 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
   }
 
   Widget _page(Json patient) => switch (widget.section) {
-        'patient' => PatientPage(patient: patient),
-        'schedule' => SchedulePage(patient: patient),
-        'medication' => MedicationPage(patient: patient),
-        'memories' => MemoryVaultPage(patient: patient),
-        'family' => FamilyPage(patient: patient),
-        'activity' => ActivityPage(patient: patient),
-        'observations' => ObservationsPage(patient: patient),
-        'reports' => ReportsPage(patient: patient),
-        'devices' => DevicesPage(patient: patient),
-        'alerts' => AlertsPage(patient: patient),
-        'settings' => const CaregiverSettingsPage(),
-        'new-patient' => const NewPatientPage(),
-        _ => DashboardPage(patient: patient),
-      };
+    'patient' => PatientPage(patient: patient),
+    'schedule' => SchedulePage(patient: patient),
+    'medication' => MedicationPage(patient: patient),
+    'memories' => MemoryVaultPage(patient: patient),
+    'family' => FamilyPage(patient: patient),
+    'activity' => ActivityPage(patient: patient),
+    'observations' => ObservationsPage(patient: patient),
+    'reports' => ReportsPage(patient: patient),
+    'devices' => DevicesPage(patient: patient),
+    'alerts' => AlertsPage(patient: patient),
+    'settings' => const CaregiverSettingsPage(),
+    'new-patient' => const NewPatientPage(),
+    _ => DashboardPage(patient: patient),
+  };
 
   @override
   Widget build(BuildContext context) {
@@ -105,26 +115,43 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
     final wide = context.isWide;
     final body = current.when(
       loading: () => const LoadingView(),
-      error: (e, _) => ErrorView(e, onRetry: () => ref.invalidate(patientsProvider)),
+      error: (e, _) =>
+          ErrorView(e, onRetry: () => ref.invalidate(patientsProvider)),
       data: (p) => p == null || widget.section == 'new-patient'
-          ? (widget.section == 'settings' ? const CaregiverSettingsPage() : const NewPatientPage())
+          ? (widget.section == 'settings'
+                ? const CaregiverSettingsPage()
+                : const NewPatientPage())
           : _page(p),
     );
-    final sidebar = _Sidebar(section: widget.section, onSelect: (id) => context.go('/c/$id'));
+    final sidebar = _Sidebar(
+      section: widget.section,
+      onSelect: (id) => context.go('/c/$id'),
+    );
     return Scaffold(
-      drawer: wide ? null : Drawer(child: SafeArea(child: sidebar)),
+      drawer: wide
+          ? null
+          : Drawer(
+              backgroundColor: Colors.transparent,
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              child: SafeArea(child: sidebar),
+            ),
       body: SafeArea(
-        child: Row(children: [
-          if (wide) SizedBox(width: 232, child: sidebar),
-          if (wide) VerticalDivider(width: 1, color: context.line),
-          Expanded(
-            child: Column(children: [
-              _TopBar(showMenu: !wide),
-              const _SosBanner(),
-              Expanded(child: body),
-            ]),
-          ),
-        ]),
+        child: Row(
+          children: [
+            if (wide) SizedBox(width: 232, child: sidebar),
+            if (wide) VerticalDivider(width: 1, color: context.line),
+            Expanded(
+              child: Column(
+                children: [
+                  _TopBar(showMenu: !wide),
+                  const _SosBanner(),
+                  Expanded(child: body),
+                ],
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -137,38 +164,67 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: context.cardColor,
-      child: ListView(padding: const EdgeInsets.fromLTRB(14, 18, 14, 18), children: [
-        const Padding(padding: EdgeInsets.only(left: 6, bottom: 22), child: Wordmark(size: 20)),
-        for (final n in _nav)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 4),
-            child: Material(
-              color: section == n.id ? AppColors.peach : Colors.transparent,
-              borderRadius: BorderRadius.circular(12),
-              child: InkWell(
+    return LiquidGlassSurface(
+      borderRadius: 0,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
+        children: [
+          const Padding(
+            padding: EdgeInsets.only(left: 6, bottom: 22),
+            child: Wordmark(size: 20),
+          ),
+          for (final n in _nav)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 4),
+              child: Material(
+                color: section == n.id ? AppColors.peach : Colors.transparent,
                 borderRadius: BorderRadius.circular(12),
-                onTap: () {
-                  if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) Navigator.pop(context);
-                  onSelect(n.id);
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-                  child: Row(children: [
-                    Icon(n.icon, size: 20, color: section == n.id ? AppColors.orangeDeep : context.inkSoft),
-                    const SizedBox(width: 12),
-                    Text(n.label,
-                        style: context.text.labelLarge?.copyWith(
-                            color: section == n.id ? AppColors.orangeDeep : null,
-                            fontWeight: section == n.id ? FontWeight.w800 : FontWeight.w600)),
-                    if (n.id == 'alerts') ...[const Spacer(), const _UnreadDot()],
-                  ]),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () {
+                    if (Scaffold.maybeOf(context)?.isDrawerOpen ?? false) {
+                      Navigator.pop(context);
+                    }
+                    onSelect(n.id);
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          n.icon,
+                          size: 20,
+                          color: section == n.id
+                              ? AppColors.orangeDeep
+                              : context.inkSoft,
+                        ),
+                        const SizedBox(width: 12),
+                        Text(
+                          n.label,
+                          style: context.text.labelLarge?.copyWith(
+                            color: section == n.id
+                                ? AppColors.orangeDeep
+                                : null,
+                            fontWeight: section == n.id
+                                ? FontWeight.w800
+                                : FontWeight.w600,
+                          ),
+                        ),
+                        if (n.id == 'alerts') ...[
+                          const Spacer(),
+                          const _UnreadDot(),
+                        ],
+                      ],
+                    ),
+                  ),
                 ),
               ),
             ),
-          ),
-      ]),
+        ],
+      ),
     );
   }
 }
@@ -177,13 +233,13 @@ class _UnreadDot extends StatelessWidget {
   const _UnreadDot();
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-        listenable: CaregiverInbox.instance,
-        builder: (_, _) {
-          final n = CaregiverInbox.instance.unread;
-          if (n == 0) return const SizedBox.shrink();
-          return StatusChip('$n', color: AppColors.red);
-        },
-      );
+    listenable: CaregiverInbox.instance,
+    builder: (_, _) {
+      final n = CaregiverInbox.instance.unread;
+      if (n == 0) return const SizedBox.shrink();
+      return StatusChip('$n', color: AppColors.red);
+    },
+  );
 }
 
 class _TopBar extends ConsumerWidget {
@@ -197,59 +253,95 @@ class _TopBar extends ConsumerWidget {
     final me = ref.watch(sessionProvider.select((s) => s.caregiver));
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 14, 6),
-      child: Row(children: [
-        if (showMenu)
-          Builder(builder: (c) => IconButton(icon: const Icon(Icons.menu), onPressed: () => Scaffold.of(c).openDrawer())),
-        const SizedBox(width: 6),
-        if (current != null)
-          PopupMenuButton<String>(
-            tooltip: 'Switch patient',
-            onSelected: (id) {
-              if (id == '__new') {
-                context.go('/c/new-patient');
-              } else {
-                ref.read(sessionProvider.notifier).selectPatient(id);
-              }
-            },
-            itemBuilder: (_) => [
-              for (final p in patients)
-                PopupMenuItem(value: p['id'] as String, child: Text('${p['display_name']}  ·  ${p['role']}')),
-              const PopupMenuDivider(),
-              const PopupMenuItem(value: '__new', child: Text('+ Add or join another patient')),
-            ],
-            child: Row(mainAxisSize: MainAxisSize.min, children: [
-              PersonAvatar(
-                  name: current['display_name'] as String,
-                  photoUrl: (current['photo'] as Map?)?['thumb_url'] as String?,
-                  size: 34),
-              const SizedBox(width: 10),
-              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(current['display_name'] as String, style: context.text.titleSmall),
-                Text(current['role'] == 'viewer' ? 'View only' : 'Caring for', style: context.text.labelSmall),
-              ]),
-              const Icon(Icons.expand_more, size: 20),
-            ]),
-          ),
-        const Spacer(),
-        ListenableBuilder(
-          listenable: CaregiverInbox.instance,
-          builder: (_, _) => IconButton(
-            tooltip: 'Alerts',
-            onPressed: () => context.go('/c/alerts'),
-            icon: Badge(
-              isLabelVisible: CaregiverInbox.instance.unread > 0,
-              label: Text('${CaregiverInbox.instance.unread}'),
-              child: const Icon(Icons.notifications_none_rounded),
+      child: LiquidGlassSurface(
+        borderRadius: 24,
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+        child: Row(
+          children: [
+            if (showMenu)
+              Builder(
+                builder: (c) => IconButton(
+                  icon: const Icon(Icons.menu),
+                  onPressed: () => Scaffold.of(c).openDrawer(),
+                ),
+              ),
+            const SizedBox(width: 6),
+            if (current != null)
+              PopupMenuButton<String>(
+                tooltip: 'Switch patient',
+                onSelected: (id) {
+                  if (id == '__new') {
+                    context.go('/c/new-patient');
+                  } else {
+                    ref.read(sessionProvider.notifier).selectPatient(id);
+                  }
+                },
+                itemBuilder: (_) => [
+                  for (final p in patients)
+                    PopupMenuItem(
+                      value: p['id'] as String,
+                      child: Text('${p['display_name']}  ·  ${p['role']}'),
+                    ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
+                    value: '__new',
+                    child: Text('+ Add or join another patient'),
+                  ),
+                ],
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PersonAvatar(
+                      name: current['display_name'] as String,
+                      photoUrl:
+                          (current['photo'] as Map?)?['thumb_url'] as String?,
+                      size: 34,
+                    ),
+                    const SizedBox(width: 10),
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          current['display_name'] as String,
+                          style: context.text.titleSmall,
+                        ),
+                        Text(
+                          current['role'] == 'viewer'
+                              ? 'View only'
+                              : 'Caring for',
+                          style: context.text.labelSmall,
+                        ),
+                      ],
+                    ),
+                    const Icon(Icons.expand_more, size: 20),
+                  ],
+                ),
+              ),
+            const Spacer(),
+            ListenableBuilder(
+              listenable: CaregiverInbox.instance,
+              builder: (_, _) => IconButton(
+                tooltip: 'Alerts',
+                onPressed: () => context.go('/c/alerts'),
+                icon: Badge(
+                  isLabelVisible: CaregiverInbox.instance.unread > 0,
+                  label: Text('${CaregiverInbox.instance.unread}'),
+                  child: const Icon(Icons.notifications_none_rounded),
+                ),
+              ),
             ),
-          ),
+            const SizedBox(width: 4),
+            InkWell(
+              borderRadius: BorderRadius.circular(30),
+              onTap: () => context.go('/c/settings'),
+              child: PersonAvatar(
+                name: (me?['display_name'] ?? '?') as String,
+                size: 36,
+              ),
+            ),
+          ],
         ),
-        const SizedBox(width: 4),
-        InkWell(
-          borderRadius: BorderRadius.circular(30),
-          onTap: () => context.go('/c/settings'),
-          child: PersonAvatar(name: (me?['display_name'] ?? '?') as String, size: 36),
-        ),
-      ]),
+      ),
     );
   }
 }
@@ -276,24 +368,43 @@ class _SosBanner extends StatelessWidget {
               onTap: () => context.go('/c/alerts'),
               child: Padding(
                 padding: const EdgeInsets.all(14),
-                child: Row(children: [
-                  const Icon(Icons.sos_rounded, color: Colors.white, size: 30),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text('${e['patient_name']} requested help · ${e['status']}',
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 16)),
-                  ),
-                  FilledButton(
-                    style: FilledButton.styleFrom(backgroundColor: Colors.white, foregroundColor: AppColors.red),
-                    onPressed: () async {
-                      await guard(context,
-                          () => Api.instance.post('/v1/patients/${e['patient_id']}/sos-events/${e['id']}/acknowledge'),
-                          success: 'Acknowledged — the patient\'s device will show that you are responding.');
-                      await CaregiverInbox.instance.poll();
-                    },
-                    child: const Text('I\'m responding'),
-                  ),
-                ]),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.sos_rounded,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '${e['patient_name']} requested help · ${e['status']}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: AppColors.red,
+                      ),
+                      onPressed: () async {
+                        await guard(
+                          context,
+                          () => Api.instance.post(
+                            '/v1/patients/${e['patient_id']}/sos-events/${e['id']}/acknowledge',
+                          ),
+                          success: 'Acknowledged — the patient\'s device will show that you are responding.',
+                        );
+                        await CaregiverInbox.instance.poll();
+                      },
+                      child: const Text('I\'m responding'),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -305,7 +416,14 @@ class _SosBanner extends StatelessWidget {
 
 /// Standard page scaffold for caregiver sections.
 class CgPage extends StatelessWidget {
-  const CgPage({super.key, required this.title, this.subtitle, this.actions = const [], required this.child, this.scroll = true});
+  const CgPage({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.actions = const [],
+    required this.child,
+    this.scroll = true,
+  });
   final String title;
   final String? subtitle;
   final List<Widget> actions;
@@ -315,41 +433,81 @@ class CgPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final header = Padding(
-      padding: const EdgeInsets.fromLTRB(20, 6, 20, 14),
-      child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, runSpacing: 10,
-          spacing: 10, children: [
-        Column(crossAxisAlignment: CrossAxisAlignment.start, mainAxisSize: MainAxisSize.min, children: [
-          Text(title, style: context.text.headlineSmall),
-          if (subtitle != null) Text(subtitle!, style: context.text.bodySmall),
-        ]),
-        Wrap(spacing: 8, runSpacing: 8, children: actions),
-      ]),
+      padding: const EdgeInsets.fromLTRB(8, 6, 8, 14),
+      child: LiquidGlassSurface(
+        borderRadius: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          runSpacing: 10,
+          spacing: 10,
+          children: [
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(title, style: context.text.headlineSmall),
+                if (subtitle != null)
+                  Text(subtitle!, style: context.text.bodySmall),
+              ],
+            ),
+            Wrap(spacing: 8, runSpacing: 8, children: actions),
+          ],
+        ),
+      ),
     );
-    if (!scroll) return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [header, Expanded(child: child)]);
+    if (!scroll) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Expanded(child: child),
+        ],
+      );
+    }
     return SingleChildScrollView(
       padding: const EdgeInsets.only(bottom: 32),
-      child: MaxWidth(child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        header,
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 20), child: child),
-      ])),
+      child: MaxWidth(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            header,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              child: child,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// Responsive grid of cards: 1 column on phones, up to [max] on wide screens.
 class CardGrid extends StatelessWidget {
-  const CardGrid({super.key, required this.children, this.max = 3, this.minWidth = 300, this.spacing = 14});
+  const CardGrid({
+    super.key,
+    required this.children,
+    this.max = 3,
+    this.minWidth = 300,
+    this.spacing = 14,
+  });
   final List<Widget> children;
   final int max;
   final double minWidth;
   final double spacing;
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(builder: (_, c) {
-        final cols = (c.maxWidth / minWidth).floor().clamp(1, max);
-        final w = (c.maxWidth - spacing * (cols - 1)) / cols;
-        return Wrap(spacing: spacing, runSpacing: spacing, children: [
-          for (final ch in children) SizedBox(width: w, child: ch),
-        ]);
-      });
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (_, c) {
+      final cols = (c.maxWidth / minWidth).floor().clamp(1, max);
+      final w = (c.maxWidth - spacing * (cols - 1)) / cols;
+      return Wrap(
+        spacing: spacing,
+        runSpacing: spacing,
+        children: [for (final ch in children) SizedBox(width: w, child: ch)],
+      );
+    },
+  );
 }

@@ -89,7 +89,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       _bubbles.add(_Bubble(t.offlineSpoken, false));
     });
     await DeviceService.instance.record('activity.limited_mode', {});
-    await AudioService.instance.speakDevice(t.offlineSpoken, 'en-IN', speed: _speed);
+    await AudioService.instance.speakDevice(t.offlineSpoken, _speakLang == 'en' ? 'en-IN' : 'ta-IN', speed: _speed);
   }
 
   Future<void> _onTalk() async {
@@ -115,17 +115,19 @@ class _TalkPageState extends ConsumerState<TalkPage> {
         final rec = await AudioService.instance.record(stopSignal: _stop!.future);
         if (rec == null) {
           setState(() => _state = AvatarState.idle);
+          if (mounted) toast(context, L10n.of(context).tapAndSpeak);
           return;
         }
         setState(() => _state = AvatarState.thinking);
         res = await Api.instance.audioTurn(_sessionId!, rec.bytes, rec.mime,
-            language: 'ta', occurrenceId: widget.occurrenceId, stage: _reminderStage);
+            language: _speakLang, occurrenceId: widget.occurrenceId, stage: _reminderStage);
       } else {
         // Device recogniser: English, and Tamil/Thanglish when the server recogniser is not running.
         final locale = _speakLang == 'ta' ? 'ta_IN' : 'en_IN';
         final text = await AudioService.instance.listenDevice(locale, stopSignal: _stop!.future);
         if (text == null) {
           setState(() => _state = AvatarState.idle);
+          if (mounted) toast(context, L10n.of(context).tapAndSpeak);
           return;
         }
         setState(() => _state = AvatarState.thinking);
@@ -203,6 +205,8 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       AvatarState.offline => t.offlineStatus,
       _ => t.tapAndSpeak,
     };
+    // Short phones: keep the reply text on screen, and offline drop everything that cannot be used.
+    final short = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
       body: SafeArea(
         child: Column(children: [
@@ -228,8 +232,10 @@ class _TalkPageState extends ConsumerState<TalkPage> {
             child: MaxWidth(
               max: 760,
               child: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
-                Center(child: CompanionAvatar(state: _state, size: context.width < 400 ? 140 : 180)),
-                Center(child: Text(label, style: context.text.titleLarge?.copyWith(color: context.inkSoft), textAlign: TextAlign.center)),
+                if (!(short && _offline)) ...[
+                  Center(child: CompanionAvatar(state: _state, size: short ? 96 : (context.width < 400 ? 140 : 180))),
+                  Center(child: Text(label, style: context.text.titleLarge?.copyWith(color: context.inkSoft), textAlign: TextAlign.center)),
+                ],
                 const SizedBox(height: 16),
                 for (final b in _bubbles.length > 6 ? _bubbles.sublist(_bubbles.length - 6) : _bubbles)
                   Align(
@@ -274,7 +280,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
+              if (!_offline) Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
                 for (final (code, name) in [('ta', 'தமிழ்'), ('en', 'English'), ('ta-Latn', 'Thanglish')])
                   ChoiceChip(
                     label: Text(name, style: const TextStyle(fontSize: 18)),

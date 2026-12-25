@@ -31,6 +31,8 @@ from aunim.patients.router import router as patients_router
 from aunim.scheduling.router import router as scheduling_router
 from aunim.sos.router import router as sos_router
 from aunim.sync.router import router as sync_router
+from aunim.system import service as system_service
+from aunim.system.router import router as system_router
 from aunim.worker.runner import WorkerThread
 
 
@@ -55,6 +57,8 @@ def create_tables_for_tests() -> None:
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     configure_logging()
     init_db()
+    with session_factory()() as db:
+        system_service.load_into_runtime(db)
     worker = WorkerThread() if get_settings().run_worker_in_process else None
     if worker:
         worker.start()
@@ -70,7 +74,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
                        allow_methods=["*"], allow_headers=["*"])
     install_error_handlers(app)
     for r in (auth_router, patients_router, devices_router, family_router, media_router, memories_router, scheduling_router,
-              activity_router, sos_router, notifications_router, sync_router, conversation_router):
+              activity_router, sos_router, notifications_router, sync_router, conversation_router, system_router):
         app.include_router(r)
 
     @app.get("/healthz", include_in_schema=False)

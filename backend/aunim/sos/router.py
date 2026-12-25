@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -60,9 +61,9 @@ def list_sos(access: PatientAccess = Depends(require_patient("read")), db: Sessi
 def active_sos(actor: Actor = Depends(current_caregiver), db: Session = Depends(get_db)) -> list[dict[str, Any]]:
     patient_ids = db.scalars(select(CaregiverPatientLink.patient_id).where(
         CaregiverPatientLink.caregiver_id == actor.id, CaregiverPatientLink.revoked_at.is_(None))).all()
-    rows = db.scalars(select(SOSEvent).where(SOSEvent.patient_id.in_(patient_ids),
+    rows: Sequence[SOSEvent] = db.scalars(select(SOSEvent).where(SOSEvent.patient_id.in_(patient_ids),
                                              SOSEvent.status.not_in(("acknowledged", "resolved")))
-                      .order_by(SOSEvent.received_at.desc())) if patient_ids else []
+                      .order_by(SOSEvent.received_at.desc())).all() if patient_ids else []
     out = []
     for e in rows:
         v = service.caregiver_view(db, e)

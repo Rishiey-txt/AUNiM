@@ -113,12 +113,17 @@ def thanglish_ratio(text: str) -> float:
 
 
 def detect_language(text: str) -> str:
-    """Identify ta (Tamil script), ta-Latn (Thanglish / code-mixed Latin) or en."""
+    """Identify ta (Tamil script), ta-Latn (Thanglish / code-mixed Latin) or en.
+
+    A substantial mix of both scripts ("Mixed") is itself the signature of Thanglish speech transcribed by a
+    code-mix-aware STT engine, which can render some words in Tamil script and others in Latin even for one
+    turn: it is reported as ta-Latn, not ta, so the reply mirrors the patient's actual Thanglish choice instead
+    of silently switching their companion to Tamil script."""
     s = script_of(text)
     if s == "Taml":
         return "ta"
     if s == "Mixed":
-        return "ta"
+        return "ta-Latn"
     if s == "None":
         return "en"
     return "ta-Latn" if thanglish_ratio(text) >= 0.34 else "en"
@@ -243,6 +248,6 @@ def check_language(text: str, expected: str) -> ScriptCheck:
     n_words = len(words(text))
     if expected == "en" and (s == "Taml" or (n_words > 3 and thanglish_ratio(text) >= 0.3)):
         return ScriptCheck(False, "expected English")
-    if expected == "ta-Latn" and (s == "Taml" or (n_words > 4 and thanglish_ratio(text) < 0.15)):
+    if expected == "ta-Latn" and (any(is_tamil_char(c) for c in text) or (n_words > 4 and thanglish_ratio(text) < 0.15)):
         return ScriptCheck(False, "expected Thanglish (Latin script)")
     return ScriptCheck(True)
