@@ -66,7 +66,7 @@ class MedicationPage extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
               child: Align(
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.center,
                 child: FilledButton.icon(
                   onPressed: () => medicationWizard(context, ref, patient),
                   icon: const Icon(Icons.add),

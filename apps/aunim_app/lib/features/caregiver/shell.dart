@@ -487,7 +487,7 @@ class CgPage extends StatelessWidget {
         : Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.center,
               child: Wrap(spacing: 8, runSpacing: 8, children: actions),
             ),
           );

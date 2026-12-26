@@ -56,12 +56,6 @@ class DevicesPage extends ConsumerWidget {
                   icon: Icons.tablet_android_outlined,
                   title: 'No devices paired',
                   body: 'Install AUNiM on the patient\'s phone or tablet, choose "Patient", and enter a pairing code from here.',
-                  action: canWrite(patient)
-                      ? FilledButton(
-                          onPressed: () => _pair(context, ref),
-                          child: const Text('Get a pairing code'),
-                        )
-                      : null,
                 );
               }
               final active = list.where((dv) => dv['revoked'] != true).toList();

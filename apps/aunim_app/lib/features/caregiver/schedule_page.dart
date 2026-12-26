@@ -116,7 +116,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
             child: Align(
-              alignment: Alignment.centerLeft,
+              alignment: Alignment.center,
               child: FilledButton.icon(
                 onPressed: onPressed,
                 icon: const Icon(Icons.add),
