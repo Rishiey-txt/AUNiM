@@ -50,7 +50,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
           children: [
             PatientHeader(title: t.navMemories),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Wrap(
                 spacing: 10,
                 runSpacing: 10,
@@ -84,7 +84,7 @@ class _MemoriesPageState extends State<MemoriesPage> {
                 ),
               ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: GridView.count(
                 crossAxisCount: cols,
                 shrinkWrap: true,

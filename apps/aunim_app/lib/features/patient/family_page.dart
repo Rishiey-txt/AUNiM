@@ -35,74 +35,90 @@ class PatientFamilyPage extends StatelessWidget {
               ),
             for (final f in family)
               Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
                 child: AppCard(
                   padding: const EdgeInsets.all(16),
-                  child: Row(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      SizedBox(
-                        width: 84,
-                        height: 84,
-                        child: (f['photo'] as Map?)?['thumb_url'] != null
-                            ? CachedServerImage(
-                                mediaId: (f['photo'] as Map)['id'] as String,
-                                url: (f['photo'] as Map)['thumb_url'] as String,
-                                radius: 42,
-                              )
-                            : PersonAvatar(name: f['name'] as String, size: 84),
-                      ),
-                      const SizedBox(width: 16),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              f['name'] as String,
-                              style: context.text.headlineSmall,
-                            ),
-                            Text(
-                              f['relationship'] as String,
-                              style: context.text.titleMedium?.copyWith(
-                                color: context.inkSoft,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      if (f['phone'] != null && f['is_quick_call'] == true)
-                        FilledButton.icon(
-                          style: FilledButton.styleFrom(
-                            minimumSize: const Size(
-                              120,
-                              PatientTokens.touchMin,
+                      Row(
+                        children: [
+                          SizedBox(
+                            width: 84,
+                            height: 84,
+                            child: (f['photo'] as Map?)?['thumb_url'] != null
+                                ? CachedServerImage(
+                                    mediaId:
+                                        (f['photo'] as Map)['id'] as String,
+                                    url:
+                                        (f['photo'] as Map)['thumb_url']
+                                            as String,
+                                    radius: 42,
+                                  )
+                                : PersonAvatar(
+                                    name: f['name'] as String,
+                                    size: 84,
+                                  ),
+                          ),
+                          const SizedBox(width: 16),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  f['name'] as String,
+                                  style: context.text.headlineSmall,
+                                ),
+                                Text(
+                                  f['relationship'] as String,
+                                  style: context.text.titleMedium?.copyWith(
+                                    color: context.inkSoft,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
-                          onPressed: () async {
-                            if (!await confirm(
-                              context,
-                              t.call,
-                              f['name'] as String,
-                              ok: t.call,
-                              cancel: t.cancel,
-                            )) {
-                              return;
-                            }
-                            final opened = await launchUrl(
-                              Uri(
-                                scheme: 'tel',
-                                path: (f['phone'] as String).replaceAll(
-                                  ' ',
-                                  '',
-                                ),
+                        ],
+                      ),
+                      if (f['phone'] != null && f['is_quick_call'] == true) ...[
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.center,
+                          child: FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              minimumSize: const Size(
+                                120,
+                                PatientTokens.touchMin,
                               ),
-                            );
-                            if (!opened && context.mounted) {
-                              toast(context, t.callUnavailable, error: true);
-                            }
-                          },
-                          icon: const Icon(Icons.call_rounded, size: 28),
-                          label: Text(t.call),
+                            ),
+                            onPressed: () async {
+                              if (!await confirm(
+                                context,
+                                t.call,
+                                f['name'] as String,
+                                ok: t.call,
+                                cancel: t.cancel,
+                              )) {
+                                return;
+                              }
+                              final opened = await launchUrl(
+                                Uri(
+                                  scheme: 'tel',
+                                  path: (f['phone'] as String).replaceAll(
+                                    ' ',
+                                    '',
+                                  ),
+                                ),
+                              );
+                              if (!opened && context.mounted) {
+                                toast(context, t.callUnavailable, error: true);
+                              }
+                            },
+                            icon: const Icon(Icons.call_rounded, size: 28),
+                            label: Text(t.call),
+                          ),
                         ),
+                      ],
                     ],
                   ),
                 ),

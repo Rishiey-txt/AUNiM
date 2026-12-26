@@ -9,7 +9,6 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/solid_surface.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/audio.dart';
 import '../../services/device_service.dart';
@@ -139,7 +138,7 @@ class _HomePageState extends ConsumerState<HomePage> {
                   '${t.weekdayPart(weekdayKeys[now.weekday - 1], nowPart())} · ${DateFormat('d MMM yyyy').format(now)}',
             ),
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: LayoutBuilder(
                 builder: (_, c) {
                   // Phones get a single reading path. Tablets and desktop can pair the two
@@ -199,67 +198,30 @@ class _TalkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    return SolidSurface(
+    return AppCard(
       onTap: onTap,
-      tint: AppColors.orange,
-      borderRadius: 28,
-      padding: const EdgeInsets.all(18),
-      child: LayoutBuilder(
-        builder: (_, c) {
-          final compact = c.maxWidth < 500;
-          final micSize = compact ? 72.0 : PatientTokens.talkButtonMin + 20;
-          final mic = Container(
-            width: micSize,
-            height: micSize,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: AppColors.gradient,
-              boxShadow: [
-                BoxShadow(
-                  color: AppColors.orange.withValues(alpha: 0.3),
-                  blurRadius: 22,
-                  offset: const Offset(0, 8),
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          IconBadge(Icons.mic_rounded, size: 56),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(t.talkToAunim, style: context.text.titleLarge),
+                const SizedBox(height: 2),
+                Text(
+                  t.tapAndSpeak,
+                  style: context.text.bodyLarge?.copyWith(
+                    color: context.inkSoft,
+                  ),
                 ),
               ],
             ),
-            child: Icon(
-              Icons.mic_rounded,
-              color: Colors.white,
-              size: compact ? 40 : 70,
-            ),
-          );
-          final copy = Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            crossAxisAlignment: compact
-                ? CrossAxisAlignment.start
-                : CrossAxisAlignment.center,
-            children: [
-              // Narrow phones use a smaller title so the next reminder stays on the first screen.
-              Text(
-                t.talkToAunim,
-                style: compact
-                    ? context.text.titleLarge
-                    : context.text.headlineLarge,
-                textAlign: compact ? TextAlign.left : TextAlign.center,
-              ),
-              const SizedBox(height: 2),
-              Text(
-                t.tapAndSpeak,
-                style: context.text.bodyLarge?.copyWith(color: context.inkSoft),
-                textAlign: compact ? TextAlign.left : TextAlign.center,
-              ),
-            ],
-          );
-          return compact
-              ? Row(
-                  children: [
-                    mic,
-                    const SizedBox(width: 16),
-                    Expanded(child: copy),
-                  ],
-                )
-              : Column(children: [mic, const SizedBox(height: 16), copy]);
-        },
+          ),
+          Icon(Icons.chevron_right_rounded, color: context.inkSoft),
+        ],
       ),
     );
   }
@@ -305,7 +267,7 @@ class _NextCard extends StatelessWidget {
                       Text(
                         occLocalTime(n),
                         style: context.text.titleMedium?.copyWith(
-                          color: AppColors.orangeDeep,
+                          color: context.accentText,
                         ),
                       ),
                       if (n.isMedication && n.data['dosage_text'] != null)
@@ -321,11 +283,10 @@ class _NextCard extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: SolidButton(
+            child: OutlinedButton.icon(
               onPressed: onViewAll,
-              icon: Icons.arrow_forward_rounded,
-              label: t.viewAll,
-              expand: true,
+              icon: const Icon(Icons.arrow_forward_rounded),
+              label: Text(t.viewAll),
             ),
           ),
         ],

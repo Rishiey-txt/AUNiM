@@ -267,12 +267,12 @@ class PatientHeader extends StatelessWidget {
         (context.text.bodyLarge?.fontSize ?? PatientTokens.bodyMin) /
         PatientTokens.bodyMin;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      padding: const EdgeInsets.fromLTRB(8, 8, 14, 6),
       child: SolidSurface(
         borderRadius: 24,
         padding: EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: subtitle == null ? 0 : 8,
+          horizontal: 12,
+          vertical: subtitle == null ? 2 : 8,
         ),
         child: Row(
           children: [

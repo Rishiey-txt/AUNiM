@@ -37,7 +37,7 @@ class RoutinePage extends StatelessWidget {
             ),
           for (final o in items)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: _RoutineRow(o: o),
             ),
         ],

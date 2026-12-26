@@ -34,7 +34,7 @@ class TodayPage extends StatelessWidget {
             ),
           for (final o in items)
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
               child: OccurrenceRow(o: o),
             ),
         ],
@@ -70,7 +70,7 @@ class OccurrenceRow extends StatelessWidget {
                   Text(
                     occLocalTime(o),
                     style: context.text.titleMedium?.copyWith(
-                      color: AppColors.orangeDeep,
+                      color: context.accentText,
                     ),
                   ),
                   Text(o.title, style: context.text.titleLarge),
