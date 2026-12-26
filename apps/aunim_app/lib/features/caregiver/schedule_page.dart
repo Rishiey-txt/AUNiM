@@ -83,8 +83,18 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
             child: TabBarView(
               controller: _tabs,
               children: [
-                _tabWithAction(_routines(write), write, 'Add daily routine', _routineWizard),
-                _tabWithAction(_events(write), write, 'Add appointment or event', _eventWizard),
+                _tabWithAction(
+                  _routines(write),
+                  write,
+                  'Add daily routine',
+                  _routineWizard,
+                ),
+                _tabWithAction(
+                  _events(write),
+                  write,
+                  'Add appointment or event',
+                  _eventWizard,
+                ),
               ],
             ),
           ),
@@ -452,7 +462,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                 TextField(
                   controller: name,
                   decoration: const InputDecoration(
-                    labelText: 'Name (spoken to the patient)',
+                    labelText: 'Routine name',
+                    helperText: 'This is the name AUNiM says to the patient',
                   ),
                 ),
                 const SizedBox(height: 12),
