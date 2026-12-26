@@ -16,6 +16,10 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(String(255))
     locale: Mapped[str] = mapped_column(String(16), default="en")
     created_at: Mapped[datetime] = created_column()
+    email_verified_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    email_token_hash: Mapped[str | None] = mapped_column(String(64), unique=True)
+    email_token_expires_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
+    email_sent_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
     disabled_at: Mapped[datetime | None] = mapped_column(UTCDateTime)
 
 

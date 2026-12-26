@@ -42,6 +42,16 @@ class Settings(BaseSettings):
     pairing_code_minutes: int = 10
     invite_days: int = 7
 
+    # Enable only with an SMTP sender and a public HTTPS base URL configured.
+    email_verification_required: bool = False
+    smtp_host: str = ""
+    smtp_port: int = 587
+    smtp_username: str = ""
+    smtp_password: str = ""
+    smtp_from: str = ""
+    smtp_ssl: bool = False
+    email_token_minutes: int = 30
+
     # Login brute-force limit: N failures per window per (ip, email).
     login_max_failures: int = 5
     login_window_seconds: int = 900

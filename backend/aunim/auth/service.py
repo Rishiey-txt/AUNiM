@@ -11,7 +11,7 @@ from sqlalchemy.orm import Session
 from aunim.auth.models import Caregiver, RefreshToken, User
 from aunim.core.clock import utcnow
 from aunim.core.config import get_settings
-from aunim.core.errors import Conflict, TooManyRequests, Unauthorized
+from aunim.core.errors import Forbidden, Conflict, TooManyRequests, Unauthorized
 from aunim.core.ids import uuid7
 from aunim.core.logging import log
 from aunim.core.security import (
@@ -56,7 +56,7 @@ limiter = LoginRateLimiter()
 
 
 def _issue_tokens(db: Session, user: User, caregiver: Caregiver, family_id: str | None = None) -> dict[str, object]:
-    access, exp = create_access_token(user.id, caregiver.id)
+    access, exp = create_access_token(user.id, caregiver.id, user.email_verified_at is not None)
     refresh = new_opaque_token("rt")
     db.add(
         RefreshToken(
@@ -86,6 +86,10 @@ def register(db: Session, email: str, password: str, display_name: str, phone: s
     db.add(caregiver)
     db.flush()
     log("auth.registered", caregiver_id=caregiver.id)
+    if get_settings().email_verification_required:
+        from aunim.auth.email_verification import issue
+        issue(db, user)
+        return {"verification_required": True}
     return _issue_tokens(db, user, caregiver)
 
 
@@ -97,6 +101,8 @@ def login(db: Session, email: str, password: str, ip: str) -> dict[str, object]:
         limiter.fail(ip, email)
         raise Unauthorized("Email or password is incorrect", code="invalid_credentials")
     limiter.reset(ip, email)
+    if get_settings().email_verification_required and user.email_verified_at is None:
+        raise Forbidden("Verify your email before signing in.", code="email_unverified")
     caregiver = db.scalar(select(Caregiver).where(Caregiver.user_id == user.id))
     assert caregiver is not None
     return _issue_tokens(db, user, caregiver)
@@ -122,7 +128,9 @@ def refresh(db: Session, token: str) -> dict[str, object]:
     row.used_at = now
     user = db.get(User, row.user_id)
     caregiver = db.scalar(select(Caregiver).where(Caregiver.user_id == row.user_id))
-    if user is None or caregiver is None or user.disabled_at is not None:
+    if user is None or caregiver is None or user.disabled_at is not None or (
+        get_settings().email_verification_required and user.email_verified_at is None
+    ):
         raise Unauthorized("Account disabled", code="account_disabled")
     return _issue_tokens(db, user, caregiver, family_id=row.family_id)
 

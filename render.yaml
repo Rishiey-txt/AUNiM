@@ -20,3 +20,15 @@ services:
         sync: false
       - key: AUNIM_PUBLIC_BASE_URL
         sync: false
+      - key: AUNIM_EMAIL_VERIFICATION_REQUIRED
+        value: "true"
+      - key: AUNIM_SMTP_HOST
+        sync: false
+      - key: AUNIM_SMTP_PORT
+        value: "587"
+      - key: AUNIM_SMTP_USERNAME
+        sync: false
+      - key: AUNIM_SMTP_PASSWORD
+        sync: false
+      - key: AUNIM_SMTP_FROM
+        sync: false

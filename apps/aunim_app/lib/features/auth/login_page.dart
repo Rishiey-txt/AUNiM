@@ -21,6 +21,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _busy = false;
   bool _hide = true;
   String? _error;
+  bool _verifyPending = false;
+  String? _notice;
   final _form = GlobalKey<FormState>();
   final _email = TextEditingController();
   final _password = TextEditingController();
@@ -45,13 +47,34 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         _register ? '/v1/auth/register' : '/v1/auth/login',
         body,
       ) as Json;
+      if (!mounted) return;
+      if (res['verification_required'] == true) {
+        setState(() => _verifyPending = true);
+        return;
+      }
       await ref.read(sessionProvider.notifier).caregiverSignedIn(res);
     } on ApiError catch (e) {
-      setState(
-        () => _error = e.code == 'validation_error'
-            ? 'Please check the details you entered.'
-            : e.message,
-      );
+      if (mounted) {
+        setState(() {
+        if (e.code == 'email_unverified') {
+          _verifyPending = true;
+        } else {
+          _error = e.code == 'validation_error' ? 'Please check the details you entered.' : e.message;
+        }
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _resend() async {
+    setState(() { _busy = true; _error = null; _notice = null; });
+    try {
+      await Api.instance.post('/v1/auth/resend-verification', {'email': _email.text.trim()});
+      if (mounted) setState(() => _notice = 'If this address is awaiting verification, a new link will be sent. Check your inbox and spam folder.');
+    } on ApiError catch (e) {
+      if (mounted) setState(() => _error = e.message);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -79,7 +102,21 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           max: 460,
           child: AppCard(
             padding: const EdgeInsets.all(24),
-            child: Form(
+            child: _verifyPending ? Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Verify your email', style: context.text.headlineSmall),
+                const SizedBox(height: 12),
+                Text('Open the verification link sent to ${_email.text.trim()}, set your password, then return here to sign in.'),
+                if (_notice != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_notice!)),
+                if (_error != null) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error!)),
+                const SizedBox(height: 16),
+                FilledButton(onPressed: _busy ? null : _resend, child: const Text('Resend link')),
+                TextButton(onPressed: () => setState(() {
+                  _verifyPending = false; _register = false; _error = null; _notice = null;
+                }), child: const Text('Back to sign in')),
+              ],
+            ) : Form(
               key: _form,
               child: AutofillGroup(
                 child: Column(

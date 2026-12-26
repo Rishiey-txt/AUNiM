@@ -141,3 +141,16 @@ In Memory vault, choose Draft Tamil translation or Draft English translation. Re
 - 1:06 Family contact confirmation and dialer handoff.
 
 The recording uses fictional data and a separate debug test build to submit prepared text prompts. The release build does not include the test controls. Sarvam responses and translation were live. English narration was synthesized for the recording. The dialer opened, but no call was connected. Microphone recognition of synthetic speaker audio was unreliable in the initial test.
+
+
+## Email verification
+
+Email verification is available when SMTP is configured. Set these backend environment variables in your hosting dashboard.
+
+- `AUNIM_EMAIL_VERIFICATION_REQUIRED=true`
+- `AUNIM_PUBLIC_BASE_URL` to the public HTTPS origin, for example `https://aunim-demo.onrender.com`
+- `AUNIM_SMTP_HOST`, `AUNIM_SMTP_PORT` (default 587), `AUNIM_SMTP_FROM`
+- `AUNIM_SMTP_USERNAME` and `AUNIM_SMTP_PASSWORD` if your SMTP server requires authentication
+- `AUNIM_SMTP_SSL=true` for implicit TLS, typically port 465. Port 587 uses STARTTLS by default.
+
+Keep SMTP credentials in the host's secret environment settings. Enable verification only after configuring the sender. The default is disabled for local development. When enabled, existing unverified caregivers must verify before signing in. Links expire after 30 minutes, are single-use, and require setting a password on the verification page. Resend is rate limited. Verify delivery with a real mailbox before relying on the flow.

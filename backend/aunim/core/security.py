@@ -43,11 +43,11 @@ def numeric_code(digits: int = 8) -> str:
     return "".join(str(secrets.randbelow(10)) for _ in range(digits))
 
 
-def create_access_token(user_id: str, caregiver_id: str) -> tuple[str, datetime]:
+def create_access_token(user_id: str, caregiver_id: str, email_verified: bool = False) -> tuple[str, datetime]:
     s = get_settings()
     exp = utcnow() + timedelta(minutes=s.access_token_minutes)
     token = jwt.encode(
-        {"sub": user_id, "cg": caregiver_id, "typ": "access", "exp": exp, "iat": utcnow()},
+        {"sub": user_id, "cg": caregiver_id, "typ": "access", "ev": email_verified, "exp": exp, "iat": utcnow()},
         s.effective_secret(),
         algorithm="HS256",
     )

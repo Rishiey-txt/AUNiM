@@ -18,6 +18,7 @@ from aunim.auth.models import Caregiver, User
 from aunim.core.clock import utcnow
 from aunim.core.db import get_db
 from aunim.core.errors import Forbidden, NotFound, Unauthorized
+from aunim.core.config import get_settings
 from aunim.core.security import decode_access_token, hash_token
 from aunim.devices.models import Device
 from aunim.patients.models import CaregiverPatientLink
@@ -71,6 +72,10 @@ def resolve_actor(db: Session, token: str) -> Actor:
     user = db.get(User, claims["sub"])
     if user is None or user.disabled_at is not None:
         raise Unauthorized("Account disabled", code="account_disabled")
+    if get_settings().email_verification_required and (
+        user.email_verified_at is None or claims.get("ev") is not True
+    ):
+        raise Unauthorized("Verify your email before signing in.", code="email_unverified")
     caregiver = db.scalar(select(Caregiver).where(Caregiver.user_id == user.id))
     if caregiver is None:
         raise Unauthorized("No caregiver profile", code="invalid_token")
