@@ -94,7 +94,7 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
   }
 
   Widget _page(Json patient) => switch (widget.section) {
-    'patient' => PatientPage(patient: patient),
+    'patient' => PatientPage(key: ValueKey(patient['id']), patient: patient),
     'schedule' => SchedulePage(patient: patient),
     'medication' => MedicationPage(patient: patient),
     'memories' => MemoryVaultPage(patient: patient),

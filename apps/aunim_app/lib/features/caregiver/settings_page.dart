@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../core/profile_validation.dart';
 import '../../core/api.dart';
 import '../../core/config.dart';
 import '../../core/session.dart';
@@ -292,23 +293,29 @@ class CaregiverSettingsPage extends ConsumerWidget {
       text: (me['display_name'] ?? '') as String,
     );
     final phone = TextEditingController(text: (me['phone'] ?? '') as String);
+    final detailsForm = GlobalKey<FormState>();
     final ok = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
         title: const Text('Your details'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: name,
-              decoration: const InputDecoration(labelText: 'Name'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: phone,
-              decoration: const InputDecoration(labelText: 'Phone'),
-            ),
-          ],
+        content: Form(
+          key: detailsForm,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: name,
+                decoration: const InputDecoration(labelText: 'Name'),
+              ),
+              const SizedBox(height: 10),
+              TextFormField(
+                controller: phone,
+                validator: validateOptionalPhone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(labelText: 'Phone'),
+              ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
@@ -316,7 +323,9 @@ class CaregiverSettingsPage extends ConsumerWidget {
             child: const Text('Cancel'),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(c, true),
+            onPressed: () {
+              if (detailsForm.currentState!.validate()) Navigator.pop(c, true);
+            },
             child: const Text('Save'),
           ),
         ],

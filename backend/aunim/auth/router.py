@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 
 from aunim.auth import service
 from aunim.auth.models import Caregiver, User
+from aunim.core.profile_validation import PhoneNumber
 from aunim.core.authz import Actor, current_caregiver
 from aunim.core.db import get_db
 from aunim.core.config import get_settings
@@ -18,7 +19,7 @@ class RegisterIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=128)
     display_name: str = Field(min_length=1, max_length=120)
-    phone: str | None = Field(default=None, max_length=32)
+    phone: PhoneNumber | None = None
     locale: str = "en"
 
 
@@ -37,7 +38,7 @@ def register(body: RegisterIn, request: Request, db: Session = Depends(get_db)) 
         ip = request.client.host if request.client else "unknown"
         resend_limiter.check(ip, "registration")
         resend_limiter.fail(ip, "registration")
-    return service.register(db, body.email, body.password, body.display_name, body.phone, body.locale)
+    return service.register(db, body.email, body.password, body.display_name, body.phone or None, body.locale)
 
 
 @router.post("/login")
@@ -66,7 +67,7 @@ def me(actor: Actor = Depends(current_caregiver), db: Session = Depends(get_db))
 
 class MeUpdate(BaseModel):
     display_name: str | None = Field(default=None, max_length=120)
-    phone: str | None = Field(default=None, max_length=32)
+    phone: PhoneNumber | None = None
     locale: str | None = None
 
 

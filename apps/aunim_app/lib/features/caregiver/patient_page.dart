@@ -1,3 +1,4 @@
+import '../../core/profile_validation.dart';
 import '../../core/conversation_languages.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
@@ -25,9 +26,119 @@ class PatientPage extends ConsumerStatefulWidget {
 class _PatientPageState extends ConsumerState<PatientPage> {
   Json get p => widget.patient;
 
-  Future<void> _save(Map<String, dynamic> body, {String msg = 'Saved'}) async {
-    final r = await guard(context, () => Api.instance.patch(pp(p, ''), body), success: msg);
-    if (r != null) ref.invalidate(patientsProvider);
+  static const _basicFields = ['display_name', 'preferred_name', 'date_of_birth', 'about'];
+  static const _healthFields = ['health_notes'];
+  static const _editableFields = [..._basicFields, ..._healthFields];
+
+  late final _savedDetails = {
+    for (final field in _editableFields) field: _detail(p, field),
+  };
+  late final _controllers = {
+    for (final field in _editableFields)
+      field: TextEditingController(text: _savedDetails[field]),
+  };
+  final _errors = <String, String>{};
+  bool _savingDetails = false;
+
+  static String _detail(Json patient, String field) => patient[field] as String? ?? '';
+
+  @override
+  void didUpdateWidget(covariant PatientPage oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    for (final field in _editableFields) {
+      final value = _detail(p, field);
+      if (value == _detail(oldWidget.patient, field)) continue;
+      final controller = _controllers[field]!;
+      if (controller.text.trim() == _savedDetails[field]) controller.text = value;
+      _savedDetails[field] = value;
+    }
+  }
+
+  @override
+  void dispose() {
+    for (final controller in _controllers.values) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<bool> _save(Map<String, dynamic> body, {String msg = 'Saved'}) async {
+    final patient = p;
+    final r = await guard(context, () => Api.instance.patch(pp(patient, ''), body), success: msg);
+    if (r == null || !mounted) return false;
+    ref.invalidate(patientsProvider);
+    ref.invalidate(apiGet(pp(patient, '/dashboard')));
+    return true;
+  }
+
+  Future<void> _saveDetails(List<String> fields) async {
+    final changes = <String, dynamic>{};
+    final errors = <String, String>{};
+    for (final field in fields) {
+      final value = _controllers[field]!.text.trim();
+      if (value == _savedDetails[field]) continue;
+      final error = switch (field) {
+        'display_name' when value.isEmpty => 'Enter the patient’s full name',
+        'date_of_birth' => validateOptionalBirthDate(value),
+        _ => null,
+      };
+      if (error != null) errors[field] = error;
+      changes[field] = field == 'date_of_birth' && value.isEmpty ? null : value;
+    }
+    if (errors.isNotEmpty) {
+      setState(() => _errors.addAll(errors));
+      return;
+    }
+    if (changes.isEmpty) return;
+
+    final birthDate = changes['date_of_birth'] as String?;
+    final body = {
+      ...changes,
+      if (birthDate != null) 'birth_year': int.parse(birthDate.substring(0, 4)),
+    };
+    setState(() => _savingDetails = true);
+    final saved = await _save(body, msg: 'Patient details saved');
+    if (!mounted) return;
+    setState(() {
+      _savingDetails = false;
+      if (saved) {
+        for (final entry in changes.entries) {
+          _savedDetails[entry.key] = entry.value as String? ?? '';
+        }
+      }
+    });
+  }
+
+  Widget _detailField(String field, String label, bool write, {int maxLines = 1}) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: TextField(
+        controller: _controllers[field],
+        enabled: write && !_savingDetails,
+        minLines: 1,
+        maxLines: maxLines,
+        decoration: InputDecoration(labelText: label, errorText: _errors[field]),
+        onChanged: (_) => setState(() => _errors.remove(field)),
+      ),
+    );
+  }
+
+  Widget _detailsTab(Widget content, List<String> fields, bool write) {
+    final dirty = fields.any((field) => _controllers[field]!.text.trim() != _savedDetails[field]);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _scroll(content)),
+        if (write)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: FilledButton(
+              onPressed: dirty && !_savingDetails ? () => _saveDetails(fields) : null,
+              child: Text(_savingDetails ? 'Saving…' : 'Save changes'),
+            ),
+          ),
+      ],
+    );
   }
 
   Future<void> _photo() async {
@@ -61,8 +172,8 @@ class _PatientPageState extends ConsumerState<PatientPage> {
           ),
           Expanded(
             child: TabBarView(children: [
-              _scroll(_basic(write)),
-              _scroll(_health(write)),
+              _detailsTab(_basic(write), _basicFields, write),
+              _detailsTab(_health(write), _healthFields, write),
               _scroll(_prefs(write)),
               _scroll(_Caregivers(patient: p)),
             ]),
@@ -81,14 +192,10 @@ class _PatientPageState extends ConsumerState<PatientPage> {
       padding: const EdgeInsets.all(20),
       child: LayoutBuilder(builder: (context, c) {
         final fields = Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          _EditableField(label: 'Full name', value: p['display_name'] as String?, enabled: write,
-              onSave: (v) => _save({'display_name': v})),
-          _EditableField(label: 'Preferred name (how AUNiM addresses them)', value: p['preferred_name'] as String?,
-              enabled: write, onSave: (v) => _save({'preferred_name': v})),
-          _EditableField(label: 'Date of birth (YYYY-MM-DD)', value: p['date_of_birth'] as String?, enabled: write,
-              onSave: (v) => _save({'date_of_birth': v.isEmpty ? null : v, if (v.length >= 4) 'birth_year': int.tryParse(v.substring(0, 4))})),
-          _EditableField(label: 'About (interests, life story highlights)', value: p['about'] as String?, enabled: write,
-              maxLines: 4, onSave: (v) => _save({'about': v})),
+          _detailField('display_name', 'Full name', write),
+          _detailField('preferred_name', 'Preferred name (how AUNiM addresses them)', write),
+          _detailField('date_of_birth', 'Date of birth (YYYY-MM-DD)', write),
+          _detailField('about', 'About (interests, life story highlights)', write, maxLines: 4),
         ]);
         final pic = Column(children: [
           SizedBox(width: 150, height: 150, child: ServerImage(photo, radius: 20)),
@@ -110,8 +217,7 @@ class _PatientPageState extends ConsumerState<PatientPage> {
           Text('Shown to caregivers exactly as written. AUNiM never interprets or speaks these notes, and gives no medical advice.',
               style: context.text.bodySmall),
           const SizedBox(height: 12),
-          _EditableField(label: 'Notes (allergies, doctor contact, mobility…)', value: p['health_notes'] as String?,
-              enabled: write, maxLines: 6, onSave: (v) => _save({'health_notes': v})),
+          _detailField('health_notes', 'Notes (allergies, doctor contact, mobility…)', write, maxLines: 6),
         ]),
       );
 
@@ -224,52 +330,6 @@ class _PatientPageState extends ConsumerState<PatientPage> {
     final r = await guard(context, () => Api.instance.put(pp(p, '/settings-pin'), {'pin': ctrl.text}), success: 'PIN saved');
     if (r == null) ref.invalidate(patientsProvider);
   }
-}
-
-class _EditableField extends StatefulWidget {
-  const _EditableField({required this.label, required this.value, required this.onSave, this.enabled = true, this.maxLines = 1});
-  final String label;
-  final String? value;
-  final bool enabled;
-  final int maxLines;
-  final Future<void> Function(String) onSave;
-
-  @override
-  State<_EditableField> createState() => _EditableFieldState();
-}
-
-class _EditableFieldState extends State<_EditableField> {
-  late final _c = TextEditingController(text: widget.value ?? '');
-  bool _dirty = false;
-
-  @override
-  void didUpdateWidget(covariant _EditableField old) {
-    super.didUpdateWidget(old);
-    if (!_dirty && old.value != widget.value) _c.text = widget.value ?? '';
-  }
-
-  @override
-  Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.only(bottom: 14),
-        child: TextField(
-          controller: _c,
-          enabled: widget.enabled,
-          maxLines: widget.maxLines,
-          minLines: 1,
-          onChanged: (_) => setState(() => _dirty = _c.text != (widget.value ?? '')),
-          decoration: InputDecoration(
-            labelText: widget.label,
-            suffixIcon: _dirty
-                ? IconButton(
-                    icon: const Icon(Icons.check_circle, color: AppColors.orange),
-                    onPressed: () async {
-                      await widget.onSave(_c.text.trim());
-                      if (mounted) setState(() => _dirty = false);
-                    })
-                : null,
-          ),
-        ),
-      );
 }
 
 class _Caregivers extends ConsumerWidget {

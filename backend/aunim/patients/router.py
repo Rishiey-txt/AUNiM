@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import date, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
@@ -11,6 +11,7 @@ from sqlalchemy.orm import Session
 
 from aunim.audit.service import audit, diff_fields, record_change
 from aunim.auth.models import Caregiver, User
+from aunim.core.profile_validation import BirthDate, BirthYear
 from aunim.core.authz import (
     Actor,
     PatientAccess,
@@ -47,8 +48,8 @@ def _valid_tz(tz: str) -> str:
 class PatientIn(BaseModel):
     display_name: str = Field(min_length=1, max_length=120)
     preferred_name: str | None = Field(default=None, max_length=120)
-    birth_year: int | None = Field(default=None, ge=1900, le=2100)
-    date_of_birth: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    birth_year: BirthYear | None = None
+    date_of_birth: BirthDate | None = None
     timezone: str = "Asia/Kolkata"
     reply_language: str = "mirror"
     speech_rate: str = Field(default="slow", pattern="^(slow|normal)$")
@@ -74,8 +75,8 @@ class PatientIn(BaseModel):
 class PatientPatch(BaseModel):
     display_name: str | None = Field(default=None, max_length=120)
     preferred_name: str | None = Field(default=None, max_length=120)
-    birth_year: int | None = Field(default=None, ge=1900, le=2100)
-    date_of_birth: str | None = Field(default=None, pattern=r"^\d{4}-\d{2}-\d{2}$")
+    birth_year: BirthYear | None = None
+    date_of_birth: BirthDate | None = None
     timezone: str | None = None
     reply_language: str | None = None
     speech_rate: str | None = Field(default=None, pattern="^(slow|normal)$")
@@ -127,6 +128,8 @@ def serialize_patient(db: Session, p: Patient, role: str | None = None) -> dict[
 @router.post("/v1/patients", status_code=201)
 def create_patient(body: PatientIn, actor: Actor = Depends(current_caregiver), db: Session = Depends(get_db)) -> dict[str, Any]:
     data = body.model_dump(exclude={"relationship"})
+    if data.get("date_of_birth"):
+        data["birth_year"] = date.fromisoformat(data["date_of_birth"]).year
     patient = Patient(**data, sos_policy=dict(DEFAULT_SOS_POLICY))
     db.add(patient)
     db.flush()
@@ -165,6 +168,8 @@ def update_patient(body: PatientPatch, access: PatientAccess = Depends(require_p
     p = db.get(Patient, access.patient_id)
     assert p
     changes = body.model_dump(exclude_unset=True)
+    if changes.get("date_of_birth"):
+        changes["birth_year"] = date.fromisoformat(changes["date_of_birth"]).year
     if "sos_policy" in changes and changes["sos_policy"] is not None:
         changes["sos_policy"] = {**DEFAULT_SOS_POLICY, **(p.sos_policy or {}), **changes["sos_policy"]}
     before = {k: getattr(p, k) for k in changes}

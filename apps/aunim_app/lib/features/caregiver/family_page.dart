@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/profile_validation.dart';
 import '../../core/api.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/common.dart';
@@ -67,6 +68,7 @@ class FamilyPage extends ConsumerWidget {
     final phone = TextEditingController(text: existing?['phone'] as String? ?? '');
     final pron = TextEditingController(text: existing?['pronunciation_hint'] as String? ?? '');
     final notes = TextEditingController(text: existing?['notes'] as String? ?? '');
+    String? phoneError;
     var quick = existing?['is_quick_call'] == true;
     String? photoId = (existing?['photo'] as Map?)?['id'] as String?;
     String? photoUrl = (existing?['photo'] as Map?)?['thumb_url'] as String?;
@@ -105,7 +107,7 @@ class FamilyPage extends ConsumerWidget {
                 const SizedBox(height: 10),
                 TextField(controller: pron, decoration: const InputDecoration(labelText: 'Pronunciation hint (optional)')),
                 const SizedBox(height: 10),
-                TextField(controller: phone, decoration: const InputDecoration(labelText: 'Phone (for the Call button)'), keyboardType: TextInputType.phone),
+                TextField(controller: phone, decoration: InputDecoration(labelText: 'Phone (for the Call button)', errorText: phoneError), keyboardType: TextInputType.phone),
                 const SizedBox(height: 10),
                 TextField(controller: notes, maxLines: 2, decoration: const InputDecoration(labelText: 'Notes (optional)')),
                 SwitchListTile(contentPadding: EdgeInsets.zero, value: quick, onChanged: (v) => set(() => quick = v),
@@ -128,6 +130,8 @@ class FamilyPage extends ConsumerWidget {
             FilledButton(
               onPressed: () async {
                 if (name.text.trim().isEmpty || rel.text.trim().isEmpty) return toast(c, 'Name and relationship are required', error: true);
+                set(() => phoneError = validateOptionalPhone(phone.text));
+                if (phoneError != null) return;
                 final body = {
                   'name': name.text.trim(),
                   'relationship': rel.text.trim(),

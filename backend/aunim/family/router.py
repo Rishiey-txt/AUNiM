@@ -8,6 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from aunim.audit.service import audit, diff_fields, record_change
+from aunim.core.profile_validation import PhoneNumber
 from aunim.core.authz import PatientAccess, require_patient
 from aunim.core.clock import utcnow
 from aunim.core.db import get_db
@@ -23,7 +24,7 @@ class FamilyIn(BaseModel):
     relationship: str = Field(min_length=1, max_length=64)
     aliases: list[str] = Field(default_factory=list, max_length=12)
     pronunciation_hint: str | None = Field(default=None, max_length=120)
-    phone: str | None = Field(default=None, max_length=32)
+    phone: PhoneNumber | None = None
     photo_media_id: str | None = None
     notes: str | None = Field(default=None, max_length=4000)
     is_quick_call: bool = False
@@ -34,7 +35,7 @@ class FamilyPatch(BaseModel):
     relationship: str | None = Field(default=None, max_length=64)
     aliases: list[str] | None = None
     pronunciation_hint: str | None = None
-    phone: str | None = None
+    phone: PhoneNumber | None = None
     photo_media_id: str | None = None
     notes: str | None = None
     is_quick_call: bool | None = None

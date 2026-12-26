@@ -1,3 +1,4 @@
+import '../../core/profile_validation.dart';
 import '../../core/conversation_languages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -31,11 +32,14 @@ class _NewPatientPageState extends ConsumerState<NewPatientPage> {
 
   Future<void> _create() async {
     if (_name.text.trim().isEmpty) return toast(context, 'Enter their name', error: true);
+    final year = _year.text.trim();
+    final yearError = validateOptionalBirthYear(year);
+    if (yearError != null) return toast(context, yearError, error: true);
     setState(() => _busy = true);
     final p = await guard(context, () => Api.instance.post('/v1/patients', {
           'display_name': _name.text.trim(),
           'preferred_name': _preferred.text.trim().isEmpty ? null : _preferred.text.trim(),
-          'birth_year': int.tryParse(_year.text),
+          'birth_year': int.tryParse(year),
           'reply_language': _lang,
           'timezone': _tz,
           'relationship': _relationship.text.trim().isEmpty ? null : _relationship.text.trim(),
