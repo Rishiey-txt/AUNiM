@@ -111,6 +111,21 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: widget.section == 'dashboard',
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || widget.section == 'dashboard') return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/c/dashboard');
+        }
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final current = ref.watch(currentPatientProvider);
     final wide = context.isWide;
     final body = current.when(

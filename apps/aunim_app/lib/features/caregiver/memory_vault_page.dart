@@ -89,8 +89,7 @@ class _Memories extends ConsumerWidget {
             final list = (d as List).cast<Json>();
             if (list.isEmpty) {
               return EmptyView(icon: Icons.photo_library_outlined, title: 'No memories yet',
-                  body: 'Add a photo, the people in it, roughly when it was, and the story. You can attach a family member\'s voice too.',
-                  action: write ? FilledButton(onPressed: () => memoryWizard(context, ref, patient), child: const Text('Add the first memory')) : null);
+                  body: 'Add a photo, the people in it, roughly when it was, and the story. You can attach a family member\'s voice too.');
             }
             return SingleChildScrollView(
               padding: const EdgeInsets.all(20),

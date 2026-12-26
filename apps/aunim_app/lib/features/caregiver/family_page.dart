@@ -30,8 +30,7 @@ class FamilyPage extends ConsumerWidget {
               final list = (d as List).cast<Json>();
               if (list.isEmpty) {
                 return EmptyView(icon: Icons.diversity_3_outlined, title: 'No family members yet',
-                    body: 'Add children, grandchildren, siblings and close friends, with the names the patient uses for them.',
-                    action: write ? FilledButton(onPressed: () => _edit(context, ref), child: const Text('Add person')) : null);
+                    body: 'Add children, grandchildren, siblings and close friends, with the names the patient uses for them.');
               }
               return CardGrid(max: 3, minWidth: 300, children: [
                 for (final f in list)

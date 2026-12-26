@@ -35,8 +35,7 @@ class MedicationPage extends ConsumerWidget {
               final list = (d as List).cast<Json>();
               if (list.isEmpty) {
                 return EmptyView(icon: Icons.medication_outlined, title: 'No medications yet',
-                    body: 'Add each medicine with its times. Reminders ring on the patient\'s device.',
-                    action: write ? FilledButton(onPressed: () => medicationWizard(context, ref, patient), child: const Text('Add medication')) : null);
+                    body: 'Add each medicine with its times. Reminders ring on the patient\'s device.');
               }
               return Column(children: [
                 for (final m in list)

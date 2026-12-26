@@ -62,6 +62,21 @@ class _PatientShellState extends ConsumerState<PatientShell> {
 
   @override
   Widget build(BuildContext context) {
+    return PopScope(
+      canPop: widget.section == 'home',
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop || widget.section == 'home') return;
+        if (context.canPop()) {
+          context.pop();
+        } else {
+          context.go('/p/home');
+        }
+      },
+      child: _buildPage(context),
+    );
+  }
+
+  Widget _buildPage(BuildContext context) {
     final t = L10n.of(context);
     ref.watch(sessionProvider.select((s) => s.patientLocale));
     final dests = [

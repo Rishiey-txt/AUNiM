@@ -68,8 +68,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             final list = (d as List).cast<Json>();
             if (list.isEmpty) {
               return EmptyView(icon: Icons.checklist_rounded, title: 'No routine yet',
-                  body: 'Add the steps of a usual day — waking, meals, a walk, bedtime.',
-                  action: write ? FilledButton(onPressed: _routineWizard, child: const Text('Add routine item')) : null);
+                  body: 'Add the steps of a usual day — waking, meals, a walk, bedtime.');
             }
             return ListView(padding: const EdgeInsets.all(20), children: [
               for (final r in list)
@@ -116,8 +115,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage> {
             final list = (d as List).cast<Json>();
             if (list.isEmpty) {
               return EmptyView(icon: Icons.event_rounded, title: 'No appointments or events',
-                  body: 'Visits, doctor appointments, birthdays and anniversaries appear here.',
-                  action: write ? FilledButton(onPressed: _eventWizard, child: const Text('Add event')) : null);
+                  body: 'Visits, doctor appointments, birthdays and anniversaries appear here.');
             }
             return ListView(padding: const EdgeInsets.all(20), children: [
               for (final e in list)
