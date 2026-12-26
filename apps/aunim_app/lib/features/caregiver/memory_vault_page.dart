@@ -60,6 +60,7 @@ class MemoryVaultPage extends ConsumerWidget {
         title: 'Memory vault',
         subtitle: 'Only verified memories are used by the companion',
         scroll: false,
+        showHeader: false,
         child: Column(
           children: [
             Padding(
