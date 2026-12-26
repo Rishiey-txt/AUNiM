@@ -57,7 +57,7 @@ and open **http://localhost:8000/app/**. The app finds the API on the same addre
   apps (Android/iOS) ring even when closed.
 - Browsers allow the microphone only on `https://` or `localhost`. Opening `http://<this-computer's-IP>:8000/app/` from a
   phone on your Wi-Fi shows the app, but *Talk* will not get the microphone — use HTTPS (below).
-- Replies are spoken with Sarvam's Bulbul v4 Flash audio from the server, in whichever of the three languages the patient chose.
+- Tamil-script reply segments use Sarvam Bulbul v4 Flash. English and Latin Thanglish segments use device speech.
 - After rebuilding the web app, a normal reload picks up the new version (the server tells browsers to revalidate).
 
 ### Other devices on your network (HTTPS)
@@ -114,3 +114,23 @@ cd apps/aunim_app && flutter analyze && flutter test
 - Personal facts (schedule, medicines, meals, people) are composed from records; the LLM only rephrases (accepted only if names/numbers survive), narrates approved memories, and does small talk — every output passes language, grounding, safety and impersonation validators, else a curated ta/en/Thanglish fallback.
 - Reminders are scheduled with the OS from a persisted on-device SQLite window (fire with the app closed on Android/iOS; browsers ring only while open — flagged in the caregiver's reminder-health panel).
 - SOS shows "delivered" only after a caregiver's app posts a receipt.
+
+
+## Conversation memory and reviewed translation
+
+In caregiver Settings, enable Conversation memory for the selected patient. Summaries are AI drafts retained for seven days, visible to authorized caregivers. Clear removes them immediately. Turning memory off also clears them. The hourly worker removes expired rows, and every lookup excludes expired rows immediately.
+
+To demonstrate recall, create and discuss a verified family story, wait for its summary to appear in Settings, start a new patient conversation, and ask “Continue yesterday’s story.” The companion reopens an unambiguous approved memory referenced by a recent summary. Questions with multiple possible stories or no usable reference ask for context. General conversational summaries are available for caregiver review. Automated recall uses approved memory links and recognized general conversation topics. Unsupported or ambiguous topics prompt for context.
+
+In Memory vault, choose Draft Tamil translation or Draft English translation. Review the original and editable result in AI drafts. Approval replaces the story with the reviewed translation and retains the original in the draft. A changed source requires a fresh translation.
+
+| Product | Working feature | Code |
+| --- | --- | --- |
+| Saaras v4 | Patient speech transcription | `backend/aunim/ai_gateway/adapters/speech.py` |
+| Sarvam 105B | Companion replies and opt-in summary drafts | `backend/aunim/conversation/memory.py` |
+| Bulbul v4 Flash | Tamil-script speech output | `backend/aunim/ai_gateway/pipeline.py` |
+| Mayura | Reviewed story translation | `backend/aunim/memories/router.py` |
+
+For the demo video, record a fictional caregiver approving a translated story, the patient discussing it, a new session resuming it, and the existing family Call button opening the dialer. Clearly label any prepared prior session. Record product timestamps after capturing the video. Validate microphone access over HTTPS on the target phone. Live Sarvam calls and phone playback require device verification.
+
+The [Pixel 7 APK demo](docs/demo/aunim-hackathon.mp4) shows caregiver review of a live Mayura translation, Tamil and Thanglish spoken recall through the installed Android app, and the fictional family contact opening in the dialer. The Tamil and code-mixed prompts were played into the phone microphone from synthetic voice clips. The screen recording captures device output, so the incoming prompts are not audible in the exported video. The fresh-session summary was seeded during setup for a repeatable next-day scenario. No phone call was placed.

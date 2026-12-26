@@ -22,6 +22,10 @@ class CaregiverSettingsPage extends ConsumerWidget {
     final me =
         ref.watch(sessionProvider.select((s) => s.caregiver)) ?? const {};
     final patient = ref.watch(currentPatientProvider).value;
+    final memoryPath = patient == null
+        ? null
+        : pp(patient, '/conversation-memory');
+    final memory = memoryPath == null ? null : ref.watch(apiGet(memoryPath));
     final status = ref.watch(apiGet('/v1/conversation/status'));
     final caregiverThemeMode = ref.watch(
       sessionProvider.select((s) => s.caregiverThemeMode),
@@ -36,6 +40,60 @@ class CaregiverSettingsPage extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (memoryPath != null)
+            memory!.when(
+              loading: () => const LinearProgressIndicator(),
+              error: (e, _) => Text(e.toString()),
+              data: (value) {
+                final data = value as Json;
+                Future<void> change(Future<dynamic> Function() action) async {
+                  try {
+                    await action();
+                    ref.invalidate(apiGet(memoryPath));
+                  } catch (e) {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context)
+                          .showSnackBar(SnackBar(content: Text(e.toString())));
+                    }
+                  }
+                }
+
+                return AppCard(
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        title: const Text('Conversation memory'),
+                        subtitle: const Text(
+                          'Keep short summaries for 7 days. Turning off clears saved summaries.',
+                        ),
+                        value: data['enabled'] == true,
+                        onChanged: canWrite(patient!)
+                            ? (v) => change(
+                                () => Api.instance.put(memoryPath, {
+                                  'enabled': v,
+                                }),
+                              )
+                            : null,
+                      ),
+                      for (final summary in data['summaries'] as List)
+                        ListTile(
+                          title: Text(summary['text'] as String),
+                          subtitle: Text(
+                            'AI draft · Expires ${summary['expires_at']}',
+                          ),
+                        ),
+                      TextButton(
+                        onPressed: canWrite(patient)
+                            ? () =>
+                                  change(() => Api.instance.delete(memoryPath))
+                            : null,
+                        child: const Text('Clear conversation summaries'),
+                      ),
+                    ],
+                  ),
+                );
+              },
+            ),
           AppCard(
             child: Column(
               children: [
@@ -79,7 +137,7 @@ class CaregiverSettingsPage extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const SectionTitle('Companion AI (self-hosted, open source)'),
+                const SectionTitle('Companion AI (Sarvam)'),
                 status.when(
                   loading: () => const LinearProgressIndicator(),
                   error: (e, _) => Text(e.toString()),

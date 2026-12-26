@@ -90,10 +90,10 @@ class _PatientSettingsPageState extends ConsumerState<PatientSettingsPage> {
     Widget tile(IconData icon, String title, Widget trailing) => Padding(
           padding: const EdgeInsets.only(bottom: 10),
           child: AppCard(
-            child: Row(children: [
-              IconBadge(icon, size: 48),
-              const SizedBox(width: 14),
-              Expanded(child: Text(title, style: context.text.titleLarge)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Row(children: [IconBadge(icon, size: 48), const SizedBox(width: 14),
+                Expanded(child: Text(title, style: context.text.titleLarge))]),
+              const SizedBox(height: 12),
               trailing,
             ]),
           ),

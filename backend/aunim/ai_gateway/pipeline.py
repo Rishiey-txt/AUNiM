@@ -183,6 +183,8 @@ class Pipeline:
         ti = time.perf_counter()
         res = intents.classify_rules(text, has_active_reminder=has_reminder, family_mentioned=bool(mentioned),
                                      memory_hits=0)
+        if res is None and any(cue in text.lower() for cue in ("continue", "yesterday", "நேற்று", "தொடர்", "nethu", "netru", "thodaru")):
+            res = intents.IntentResult("memory_request", "rule", "continuation")
         if res is None and self.state.mode == "reminiscence":
             res = intents.IntentResult("memory_request", "rule", "reminiscence")
         if res is None:
@@ -418,7 +420,19 @@ class Pipeline:
     def _h_memory_request(self, *, text: str, inp: TurnInput, in_lang: str, out_lang: str, all_names: set[str], t0: float,
                           intent_source: str, **_: Any) -> TurnOutput:
         tp = time.perf_counter()
-        pack = packs.pack_memory(self.db, self.patient, text, self.state.memory_id if self.state.mode == "reminiscence" else None)
+        from aunim.conversation.memory import recalled_memory, recalled_topic
+        fixed = self.state.memory_id if self.state.mode == "reminiscence" else None
+        if not fixed and any(cue in text.lower() for cue in ("yesterday", "continue", "நேற்று", "தொடர்", "nethu", "netru", "thodaru")):
+            fixed = recalled_memory(self.db, self.patient.id, self.session_id)
+            if not fixed:
+                topic = recalled_topic(self.db, self.patient.id, self.session_id)
+                if topic:
+                    return self._h_smalltalk(text=text, detail=f"topic:{topic}", inp=inp,
+                                            in_lang=in_lang, out_lang=out_lang, all_names=all_names,
+                                            t0=t0, intent_source=intent_source)
+                return self._finish(inp, "memory_request", intent_source, in_lang, out_lang,
+                                    fb.no_memory(), "composer", t0)
+        pack = packs.pack_memory(self.db, self.patient, text, fixed)
         self.lat["context"] = int((time.perf_counter() - tp) * 1000)
         if not pack.items:
             if self.state.mode != "reminiscence" and not intents.is_explicit_memory(text):
@@ -493,7 +507,7 @@ def synthesize_segments(out: TurnOutput, patient: Patient) -> list[dict[str, Any
                 if kind == "ta":
                     key = jobs[i].result()
                     segs.append({"lang": "ta", "text": t, "audio_url": sign_path(f"/v1/conversation/tts/{key}", 3600),
-                                 "engine": "bulbul:v4-flash" if key.startswith("s") else "indicf5"})
+                                 "engine": "bulbul:v4-flash"})
                 else:
                     segs.append({"lang": "en", "text": t, "device_tts": {"locale": "en-IN", "text": t}})
     else:

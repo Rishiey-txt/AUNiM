@@ -31,6 +31,7 @@ from aunim.sos import service as sos
 
 WORKER_ID = f"{socket.gethostname()}:{os.getpid()}"
 PERIODIC: dict[str, int] = {  # kind -> interval seconds
+    "conversation_cleanup": 3600,
     "generate_horizon": 3600,
     "followup_check": 60,
     "sos_escalation": 20,
@@ -144,11 +145,18 @@ def weekly_reports(db: Session, now: datetime) -> int:
     return n
 
 
+def conversation_cleanup(db: Session, now: datetime) -> int:
+    from aunim.conversation.memory import cleanup
+    cleanup(db)
+    return 0
+
+
 HANDLERS: dict[str, Callable[[Session, datetime], int]] = {
     "generate_horizon": generate_horizon,
     "followup_check": followup_check,
     "sos_escalation": sos_escalation,
     "weekly_reports": weekly_reports,
+    "conversation_cleanup": conversation_cleanup,
 }
 
 

@@ -249,7 +249,8 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                         borderRadius: BorderRadius.circular(22),
                         border: Border.all(color: context.line),
                       ),
-                      child: Text(b.text, style: context.text.headlineSmall?.copyWith(fontWeight: FontWeight.w600)),
+                      child: Text(b.text, style: context.text.headlineSmall?.copyWith(
+                        fontWeight: FontWeight.w600, color: b.mine ? const Color(0xFF392519) : null)),
                     ),
                   ),
                 if (_offline) ...[

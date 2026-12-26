@@ -249,8 +249,14 @@ def approve_draft(draft_id: str, body: DraftDecision, access: PatientAccess = De
         raise NotFound("draft")
     m = _get(db, access.patient_id, d.target_id)
     edited = body.edited_text is not None and body.edited_text.strip() != str(d.content.get("text", "")).strip()
-    m.photo_description = (body.edited_text if edited else d.content.get("text")) or None
-    m.photo_description_source = "caregiver" if edited else "ai_approved"
+    if d.kind == "translation":
+        if m.story != d.content.get("original"):
+            raise AppError("The original story changed. Generate a fresh translation.", code="stale_translation")
+        # Preserve the original in the reviewed draft for comparison and recovery.
+        m.story = (body.edited_text if edited else d.content.get("text")) or None
+    else:
+        m.photo_description = (body.edited_text if edited else d.content.get("text")) or None
+        m.photo_description_source = "caregiver" if edited else "ai_approved"
     d.status, d.reviewed_by, d.reviewed_at = "approved", access.actor.id, utcnow()
     audit(db, actor_id=access.actor.id, actor_kind="caregiver", patient_id=access.patient_id, action="ai_draft.approve",
           target_type="ai_draft", target_id=d.id, diff={"edited": edited})
@@ -270,3 +276,37 @@ def reject_draft(draft_id: str, access: PatientAccess = Depends(require_patient(
           target_type="ai_draft", target_id=d.id)
     db.commit()
     return serialize_draft(d)
+
+
+class TranslationIn(BaseModel):
+    target_language: str = Field(pattern="^(ta-IN|en-IN)$")
+
+
+@router.post("/memories/{memory_id}/translate")
+def translate_memory(memory_id: str, body: TranslationIn,
+                     access: PatientAccess = Depends(require_patient("write")),
+                     db: Session = Depends(get_db)):
+    import httpx
+    from aunim.core.config import get_settings
+    from aunim.system import runtime
+    m = _get(db, access.patient_id, memory_id)
+    if not m.story:
+        raise AppError("Add a story before translating", code="missing_story")
+    settings = get_settings()
+    try:
+        response = httpx.post(f"{settings.sarvam_base_url.rstrip('/')}/translate",
+            headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
+            json={"input": m.story, "source_language_code": "auto",
+                  "target_language_code": body.target_language, "model": "mayura:v1"}, timeout=20)
+        response.raise_for_status()
+        text = response.json()["translated_text"]
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("empty translation")
+    except (httpx.HTTPError, ValueError, KeyError):
+        raise AppError("Translation is unavailable. Your original story is saved.", code="translation_unavailable", status_code=503)
+    draft = AIDraft(patient_id=access.patient_id, target_type="memory", target_id=m.id,
+        kind="translation", content={"text": text, "original": m.story, "target_language": body.target_language},
+        model_info={"provider": "sarvam", "model": "mayura:v1"})
+    db.add(draft)
+    db.commit()
+    return serialize_draft(draft)

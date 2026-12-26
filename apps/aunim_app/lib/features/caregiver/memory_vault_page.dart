@@ -152,6 +152,13 @@ class _MemoryCard extends ConsumerWidget {
                 PopupMenuButton<String>(
                   onSelected: (v) async {
                     switch (v) {
+                      case 'translate-ta':
+                      case 'translate-en':
+                        final translated = await guard(context, () => Api.instance.post(
+                          pp(patient, '/memories/${memory['id']}/translate'),
+                          {'target_language': v == 'translate-ta' ? 'ta-IN' : 'en-IN'}),
+                          success: 'Translation draft ready for review');
+                        if (translated != null) ref.invalidate(apiGet(pp(patient, '/ai-drafts')));
                       case 'edit':
                         await memoryWizard(context, ref, patient, existing: memory);
                       case 'suggest':
@@ -172,6 +179,8 @@ class _MemoryCard extends ConsumerWidget {
                     refresh();
                   },
                   itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'translate-ta', child: Text('Draft Tamil translation')),
+                    const PopupMenuItem(value: 'translate-en', child: Text('Draft English translation')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
                     if (photo != null) const PopupMenuItem(value: 'suggest', child: Text('Suggest photo description (AI draft)')),
                     PopupMenuItem(value: 'pin', child: Text(memory['pinned'] == true ? 'Unpin' : 'Pin (keep offline on device)')),
@@ -268,8 +277,7 @@ class _Drafts extends ConsumerWidget {
             final list = (d as List).cast<Json>();
             if (list.isEmpty) {
               return const EmptyView(icon: Icons.auto_awesome_outlined, title: 'No drafts to review',
-                  body: 'Use "Suggest photo description" on a memory. The local Tamil-LM-2B model writes a draft; '
-                      'it is never used by the companion until you approve it.');
+                  body: 'Create a translation or photo description draft from a memory’s menu.');
             }
             return ListView(padding: const EdgeInsets.all(20), children: [
               for (final dr in list) _DraftCard(draft: dr, patient: patient),
@@ -295,7 +303,7 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
     final p = widget.patient;
     await guard(context, () => Api.instance.post(
         pp(p, '/ai-drafts/${widget.draft['id']}/${approve ? 'approve' : 'reject'}'), approve ? {'edited_text': _c.text.trim()} : null),
-        success: approve ? 'Approved — the companion may now use this description' : 'Draft rejected');
+        success: approve ? 'Approved — the companion may now use this draft' : 'Draft rejected');
     ref.invalidate(apiGet(pp(p, '/ai-drafts')));
     ref.invalidate(apiGet(pp(p, '/memories?include_archived=true')));
   }
@@ -303,17 +311,26 @@ class _DraftCardState extends ConsumerState<_DraftCard> {
   @override
   Widget build(BuildContext context) {
     final info = widget.draft['model_info'] as Map? ?? {};
+    final translation = widget.draft['kind'] == 'translation';
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
       child: AppCard(
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Row(children: [
+          Wrap(spacing: 8, runSpacing: 4, crossAxisAlignment: WrapCrossAlignment.center, children: [
             const StatusChip('AI draft — needs review', color: AppColors.purple, icon: Icons.auto_awesome),
-            const Spacer(),
             Text('${info['model'] ?? ''} · ${info['prompt_version'] ?? ''}', style: context.text.labelSmall),
           ]),
           const SizedBox(height: 10),
-          TextField(controller: _c, maxLines: 4, minLines: 2, decoration: const InputDecoration(labelText: 'Photo description (edit before approving)')),
+          if (translation) ...[
+            const Text('Original story'),
+            Text((widget.draft['content'] as Map)['original'] as String? ?? ''),
+            const SizedBox(height: 10),
+            const Text('Check names, dates and relationships before approving.'),
+            const SizedBox(height: 10),
+          ],
+          TextField(controller: _c, maxLines: 5, minLines: 2, decoration: InputDecoration(
+            labelText: translation ? 'Translation (editable)' : 'Photo description (editable)',
+          )),
           const SizedBox(height: 10),
           Row(mainAxisAlignment: MainAxisAlignment.end, children: [
             if (canWrite(widget.patient)) ...[

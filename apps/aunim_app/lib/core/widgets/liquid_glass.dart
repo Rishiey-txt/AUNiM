@@ -261,7 +261,7 @@ class FloatingNavBar extends StatelessWidget {
         child: LiquidGlassSurface(
           borderRadius: 32,
           child: SizedBox(
-            height: 78,
+            height: 84 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 32),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(

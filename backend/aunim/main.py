@@ -69,6 +69,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 def create_app(*, with_lifespan: bool = True) -> FastAPI:
     s = get_settings()
+    from aunim.conversation.memory import router as conversation_memory_router
     app = FastAPI(title="AUNiM v2", version="2.0.0", lifespan=lifespan if with_lifespan else None)
     app.add_middleware(CORSMiddleware, allow_origin_regex=s.cors_origin_regex, allow_credentials=False,
                        allow_methods=["*"], allow_headers=["*"])
@@ -114,6 +115,7 @@ def create_app(*, with_lifespan: bool = True) -> FastAPI:
         def root() -> RedirectResponse:
             return RedirectResponse("/app/")
 
+    app.include_router(conversation_memory_router)
     return app
 
 

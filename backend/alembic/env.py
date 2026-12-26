@@ -1,6 +1,7 @@
 """Alembic environment. Imports every model module so autogenerate sees the full schema."""
 
 from __future__ import annotations
+from aunim.conversation import memory  # noqa: F401
 
 from logging.config import fileConfig
 

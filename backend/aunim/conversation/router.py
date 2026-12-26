@@ -4,12 +4,13 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, Depends, File, Form, Query, UploadFile
+from fastapi import BackgroundTasks, APIRouter, Depends, File, Form, Query, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from aunim.conversation import memory as conversation_memory
 from aunim.activity.models import ConversationSession, ConversationTurn
 from aunim.ai_gateway import fallbacks as fb
 from aunim.ai_gateway import pipeline
@@ -88,13 +89,15 @@ def end_session(session_id: str, actor: Actor = Depends(current_device), db: Ses
     return {"status": "ended"}
 
 
-def _run_turn(db: Session, actor: Actor, session_id: str, inp: pipeline.TurnInput, stt_meta: dict[str, Any]) -> dict[str, Any]:
+def _run_turn(db: Session, actor: Actor, session_id: str, inp: pipeline.TurnInput, stt_meta: dict[str, Any], background: BackgroundTasks) -> dict[str, Any]:
     p = _patient(db, actor)
     s = db.get(ConversationSession, session_id)
     if s is None or s.patient_id != p.id:
         raise NotFound("session")
     pipe = pipeline.Pipeline(db, p, actor.id, s.id)
+    epoch = conversation_memory.generation(db, p.id)
     out = pipe.run(inp)
+    background.add_task(conversation_memory.summarize, p.id, s.id, pipe.state.turn_index, epoch, list(pipe.state.history), out.suggested_memory_id)
     out.latency_ms.update(stt_meta.get("latency", {}))
     pipeline.synthesize_segments(out, p)
     turn = ConversationTurn(session_id=s.id, patient_id=p.id, turn_index=pipe.state.turn_index, input_language=out.input_language,
@@ -128,14 +131,15 @@ class TextTurn(BaseModel):
 
 
 @router.post("/turns")
-def text_turn(body: TextTurn, actor: Actor = Depends(current_device), db: Session = Depends(get_db)) -> dict[str, Any]:
+def text_turn(body: TextTurn, background: BackgroundTasks, actor: Actor = Depends(current_device), db: Session = Depends(get_db)) -> dict[str, Any]:
     inp = pipeline.TurnInput(text=body.text, input_language=body.input_language,
                              active_occurrence_id=body.active_occurrence_id, reminder_stage=body.reminder_stage)
-    return _run_turn(db, actor, body.session_id, inp, {"info": {"engine": body.stt_engine or "text"}})
+    return _run_turn(db, actor, body.session_id, inp, {"info": {"engine": body.stt_engine or "text"}}, background)
 
 
 @router.post("/turns/audio")
 async def audio_turn(
+    background: BackgroundTasks,
     session_id: str = Form(...),
     audio: UploadFile = File(...),
     language: str = Form("ta"),
@@ -151,11 +155,11 @@ async def audio_turn(
         res = get_stt().transcribe(data, audio.content_type or "audio/webm", language)
     except SpeechUnavailable as exc:
         raise AppError("Speech recognition is not available right now", code="stt_unavailable", status_code=503) from exc
-    inp = pipeline.TurnInput(text=res.text, input_language=None, stt_confidence=res.confidence,
+    inp = pipeline.TurnInput(text=res.text, input_language=language if language in ("ta", "ta-Latn") else None, stt_confidence=res.confidence,
                              active_occurrence_id=active_occurrence_id,
                              reminder_stage=reminder_stage if reminder_stage in ("ack", "report") else None)
     return _run_turn(db, actor, session_id, inp, {"latency": {"stt": res.latency_ms},
-                                                   "info": {"engine": res.engine, "language": res.language}})
+                                                   "info": {"engine": res.engine, "language": res.language}}, background)
 
 
 @router.get("/orientation")
