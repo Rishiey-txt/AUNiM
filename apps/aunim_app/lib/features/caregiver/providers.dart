@@ -4,7 +4,9 @@ import '../../core/api.dart';
 import '../../core/session.dart';
 
 /// GET any caregiver API path; invalidate with `ref.invalidate(apiGet(path))` after writes.
-final apiGet = FutureProvider.autoDispose.family<dynamic, String>((ref, path) => Api.instance.get(path));
+final apiGet = FutureProvider.autoDispose.family<dynamic, String>(
+  (ref, path) => Api.instance.get(path),
+);
 
 final patientsProvider = FutureProvider.autoDispose<List<Json>>((ref) async {
   ref.watch(sessionProvider.select((s) => s.caregiver?['id']));
@@ -21,5 +23,6 @@ final currentPatientProvider = FutureProvider.autoDispose<Json?>((ref) async {
 
 String pp(Json patient, String path) => '/v1/patients/${patient['id']}$path';
 
-bool canWrite(Json patient) => patient['role'] == 'admin' || patient['role'] == 'editor';
+bool canWrite(Json patient) =>
+    patient['role'] == 'admin' || patient['role'] == 'editor';
 bool isAdmin(Json patient) => patient['role'] == 'admin';

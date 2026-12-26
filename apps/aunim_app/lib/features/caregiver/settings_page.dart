@@ -38,6 +38,7 @@ class CaregiverSettingsPage extends ConsumerWidget {
     final t = L10n.of(context);
     return CgPage(
       title: 'Settings',
+      showHeader: false,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [

@@ -482,12 +482,22 @@ class CgPage extends StatelessWidget {
         ),
       ),
     );
+    final footer = actions.isEmpty
+        ? null
+        : Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Wrap(spacing: 8, runSpacing: 8, children: actions),
+            ),
+          );
     if (!scroll) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (showHeader) header,
           Expanded(child: child),
+          if (!showHeader && footer != null) footer,
         ],
       );
     }
@@ -497,11 +507,12 @@ class CgPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            header,
+            if (showHeader) header,
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: child,
             ),
+            if (!showHeader && footer != null) footer,
           ],
         ),
       ),

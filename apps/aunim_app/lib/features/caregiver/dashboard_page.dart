@@ -26,6 +26,7 @@ class DashboardPage extends ConsumerWidget {
         title:
             'Welcome back, ${(me?['display_name'] ?? '').toString().split(' ').first}',
         subtitle: dayLong(DateTime.now()),
+        showHeader: false,
         actions: [
           if (canWrite(patient))
             OutlinedButton.icon(
