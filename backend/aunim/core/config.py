@@ -34,7 +34,7 @@ class Settings(BaseSettings):
     media_dir: Path = BACKEND_DIR / "data" / "media"
     public_base_url: str = "http://localhost:8000"
     cors_origin_regex: str = r"https?://(localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.\d+\.\d+)(:\d+)?"
-    web_app_dir: Path = BACKEND_DIR.parent / "apps" / "aunim_app" / "build" / "web"
+    web_app_dir: Path = BACKEND_DIR / "web"
 
     access_token_minutes: int = 15
     refresh_token_days: int = 30
