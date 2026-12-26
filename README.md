@@ -131,6 +131,13 @@ In Memory vault, choose Draft Tamil translation or Draft English translation. Re
 | Bulbul v4 Flash | Tamil-script speech output | `backend/aunim/ai_gateway/pipeline.py` |
 | Mayura | Reviewed story translation | `backend/aunim/memories/router.py` |
 
-For the demo video, record a fictional caregiver approving a translated story, the patient discussing it, a new session resuming it, and the existing family Call button opening the dialer. Clearly label any prepared prior session. Record product timestamps after capturing the video. Validate microphone access over HTTPS on the target phone. Live Sarvam calls and phone playback require device verification.
+## Demo video
 
-The [Pixel 7 APK demo](docs/demo/aunim-hackathon.mp4) shows caregiver review of a live Mayura translation, Tamil and Thanglish spoken recall through the installed Android app, and the fictional family contact opening in the dialer. The Tamil and code-mixed prompts were played into the phone microphone from synthetic voice clips. The screen recording captures device output, so the incoming prompts are not audible in the exported video. The fresh-session summary was seeded during setup for a repeatable next-day scenario. No phone call was placed.
+[Watch the Pixel 7 demo](docs/demo/aunim-hackathon.mp4)
+
+- 0:00 Caregiver reviews and approves a live Mayura translation.
+- 0:30 Tamil recall from a prepared prior session.
+- 0:48 Thanglish recall with a Latin-script response.
+- 1:06 Family contact confirmation and dialer handoff.
+
+The recording uses fictional data and a separate debug test build to submit prepared text prompts. The release build does not include the test controls. Sarvam responses and translation were live. English narration was synthesized for the recording. The dialer opened, but no call was connected. Microphone recognition of synthetic speaker audio was unreliable in the initial test.
