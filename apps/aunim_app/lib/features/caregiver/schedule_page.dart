@@ -44,7 +44,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
   @override
   void initState() {
     super.initState();
-    _tabs = TabController(length: 3, vsync: this)
+    _tabs = TabController(length: 2, vsync: this)
       ..addListener(() {
         if (!_tabs.indexIsChanging && mounted) setState(() {});
       });
@@ -63,18 +63,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       title: 'Schedule',
       subtitle: 'Reminders are copied to the patient\'s device and ring from there, even offline',
       scroll: false,
-      actions: [
-        if (write && _tabs.index < 2)
-          FilledButton.icon(
-            onPressed: _tabs.index == 0 ? _routineWizard : _eventWizard,
-            icon: const Icon(Icons.add),
-            label: Text(
-              _tabs.index == 0
-                  ? 'Add daily routine'
-                  : 'Add appointment or event',
-            ),
-          ),
-      ],
+      showHeader: false,
+      actions: const [],
       child: Column(
         children: [
           Padding(
@@ -86,18 +76,45 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
               tabs: [
                 Tab(text: 'Daily routine'),
                 Tab(text: 'Appointments & events'),
-                Tab(text: 'Day view'),
               ],
             ),
           ),
           Expanded(
             child: TabBarView(
               controller: _tabs,
-              children: [_routines(write), _events(write), _dayView()],
+              children: [
+                _tabWithAction(_routines(write), write, 'Add daily routine', _routineWizard),
+                _tabWithAction(_events(write), write, 'Add appointment or event', _eventWizard),
+              ],
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _tabWithAction(
+    Widget content,
+    bool write,
+    String label,
+    VoidCallback onPressed,
+  ) {
+    return Column(
+      children: [
+        Expanded(child: content),
+        if (write)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: FilledButton.icon(
+                onPressed: onPressed,
+                icon: const Icon(Icons.add),
+                label: Text(label),
+              ),
+            ),
+          ),
+      ],
     );
   }
 
@@ -284,11 +301,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
   }
 
   Widget _dayView() {
-    final start = DateTime(_day.year, _day.month, _day.day).toUtc();
-    final path = pp(
-      p,
-      '/occurrences?from=${Uri.encodeComponent(start.toIso8601String())}&to=${Uri.encodeComponent(start.add(const Duration(days: 1)).toIso8601String())}',
-    );
+    final day = DateFormat('yyyy-MM-dd').format(_day);
+    final path = pp(p, '/occurrences?day=$day');
     return Column(
       children: [
         Padding(

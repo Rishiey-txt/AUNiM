@@ -487,6 +487,7 @@ def list_schedules(access: PatientAccess = Depends(require_patient("read")), db:
 def list_occurrences(
     from_: str | None = Query(default=None, alias="from"),
     to: str | None = None,
+    day: str | None = None,
     kind: str | None = None,
     status: str | None = None,
     include_cancelled: bool = False,
@@ -494,9 +495,9 @@ def list_occurrences(
     db: Session = Depends(get_db),
 ) -> list[dict[str, Any]]:
     tz = _tz(db, access.patient_id)
-    day_start, _ = service.local_day_bounds(tz)
+    day_start, day_end = service.local_day_bounds(tz, day)
     start = ensure_utc(datetime.fromisoformat(from_)) if from_ else day_start
-    end = ensure_utc(datetime.fromisoformat(to)) if to else start + timedelta(days=1)
+    end = ensure_utc(datetime.fromisoformat(to)) if to else (day_end if day else start + timedelta(days=1))
     if end - start > timedelta(days=62):
         raise AppError("Range too large (max 62 days)", code="range_too_large")
     occs = service.occurrences_between(db, access.patient_id, start, end, kind, status, include_cancelled)

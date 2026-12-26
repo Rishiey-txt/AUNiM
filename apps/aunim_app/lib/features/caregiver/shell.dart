@@ -446,12 +446,14 @@ class CgPage extends StatelessWidget {
     this.actions = const [],
     required this.child,
     this.scroll = true,
+    this.showHeader = true,
   });
   final String title;
   final String? subtitle;
   final List<Widget> actions;
   final Widget child;
   final bool scroll;
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -484,7 +486,7 @@ class CgPage extends StatelessWidget {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          header,
+          if (showHeader) header,
           Expanded(child: child),
         ],
       );
