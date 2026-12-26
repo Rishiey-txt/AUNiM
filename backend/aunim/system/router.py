@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from aunim.core.authz import Actor, _bearer, resolve_actor
+from aunim.core.config import get_settings
 from aunim.core.db import get_db
 from aunim.core.errors import AppError, Forbidden, Unauthorized
 from aunim.system import service
@@ -37,6 +38,8 @@ class SarvamKeyIn(BaseModel):
 @router.post("/sarvam-key")
 def set_sarvam_key(body: SarvamKeyIn, db: Session = Depends(get_db), actor: Actor | None = Depends(_caregiver_if_present)) -> dict[str, Any]:
     """Open on a fresh install (nothing to protect yet); once a key is set, changing it needs a caregiver."""
+    if get_settings().env == "production":
+        raise Forbidden("Configure the Sarvam key on the server")
     key = body.api_key.strip()
     if not key:
         raise AppError("API key cannot be empty", code="invalid_api_key")

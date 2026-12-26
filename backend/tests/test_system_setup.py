@@ -29,3 +29,13 @@ def test_caregiver_can_change_an_already_set_key(client: TestClient) -> None:
 
 def test_rejects_an_empty_or_too_short_key(client: TestClient) -> None:
     assert client.post("/v1/system/sarvam-key", json={"api_key": "short"}).status_code == 422
+
+
+def test_production_cannot_change_server_key(client, monkeypatch):
+    from types import SimpleNamespace
+    import importlib
+
+    module = importlib.import_module("aunim.system.router")
+    monkeypatch.setattr(module, "get_settings", lambda: SimpleNamespace(env="production"))
+    response = client.post("/v1/system/sarvam-key", json={"api_key": "test-key-12345"})
+    assert response.status_code == 403
