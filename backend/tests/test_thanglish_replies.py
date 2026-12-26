@@ -31,3 +31,13 @@ def test_rephrased_thanglish_reply_is_spoken_from_the_tamil_twin(client: TestCli
     assert "ta" in {s["lang"] for s in rephrased["reply"]["segments"]}  # Latin names stay on the device voice
     repeated = client.post("/v1/conversation/turns", json={**body, "text": "thirumba sollunga"}, headers=setup["d"]).json()
     assert "ta" in {s["lang"] for s in repeated["reply"]["segments"]}  # Latin names stay on the device voice
+
+
+def test_thanglish_memory_with_tamil_story_stays_in_latin(client: TestClient, setup: dict[str, Any], llm: Any) -> None:
+    base = f"/v1/patients/{setup['pid']}"
+    client.post(base + "/memories", headers=setup["h"], json={"title": "Beach picnic", "story": "கடற்கரையில் மாம்பழம் உண்டார்கள்."})
+    session = client.post("/v1/conversation/sessions", json={"mode": "free"}, headers=setup["d"]).json()["session_id"]
+    response = client.post("/v1/conversation/turns", headers=setup["d"], json={
+        "session_id": session, "text": "Beach picnic memory pathi sollunga", "input_language": "ta-Latn"
+    }).json()
+    assert not any("\u0b80" <= char <= "\u0bff" for char in response["reply"]["text"])

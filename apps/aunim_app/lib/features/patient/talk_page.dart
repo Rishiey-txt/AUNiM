@@ -121,6 +121,82 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     );
   }
 
+  Future<void> _chooseLanguage() async {
+    final selected = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final entry in conversationLanguages.entries)
+              ListTile(
+                title: Text(entry.value),
+                trailing: entry.key == _speakLang ? const Icon(Icons.check) : null,
+                onTap: () => Navigator.pop(sheet, entry.key),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (mounted && selected != null) setState(() => _speakLang = selected);
+  }
+
+  Future<void> _typeMessage() async {
+    if (_turnInProgress) return;
+    var draft = '';
+    final tamil = Localizations.localeOf(context).languageCode == 'ta';
+    final message = await showDialog<String>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: Text(tamil ? 'செய்தியை எழுதவும்' : 'Type a message'),
+        content: TextField(
+          onChanged: (value) => draft = value,
+          autofocus: true,
+          maxLines: 3,
+          maxLength: 1000,
+          decoration: InputDecoration(hintText: tamil ? 'உங்கள் செய்தி' : 'Your message'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tamil ? 'ரத்து' : 'Cancel')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, draft.trim()), child: Text(tamil ? 'அனுப்பு' : 'Send')),
+        ],
+      ),
+    );
+    if (!mounted || message == null || message.isEmpty) return;
+    _turnInProgress = true;
+    try {
+      if (_sessionId == null) await _start();
+      if (!mounted || _sessionId == null || _offline) return;
+      await AudioService.instance.stopOutput();
+      setState(() {
+        _bubbles.add(_Bubble(message, true));
+        _state = AvatarState.thinking;
+      });
+      _scrollDown();
+      final res = await Api.instance.post('/v1/conversation/turns', {
+        'session_id': _sessionId,
+        'text': message,
+        'input_language': _speakLang,
+        'stt_engine': 'text',
+        'active_occurrence_id': widget.occurrenceId,
+        'reminder_stage': _reminderStage,
+      }, true) as Json;
+      if (!mounted) return;
+      await _speakReply(res['reply'] as Json);
+      _reminderStage = res['next_reminder_stage'] as String? ?? _reminderStage;
+      await _handleAction(res['action_request'] as Json?, res['suggested_memory_id'] as String?);
+    } on ApiError {
+      if (mounted) {
+        setState(() => _bubbles.add(_Bubble(L10n.of(context).talkTryAgain, false)));
+        _scrollDown();
+      }
+    } finally {
+      _turnInProgress = false;
+      if (mounted) setState(() => _state = AvatarState.idle);
+    }
+  }
+
   Future<void> _onTalk() async {
     if (_state == AvatarState.listening) {
       if (_stop != null && !_stop!.isCompleted) _stop!.complete();
@@ -284,6 +360,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     // Short phones: keep the reply text on screen, and offline drop everything that cannot be used.
     final short = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
+      resizeToAvoidBottomInset: false,
       body: SafeArea(
         child: Column(
           children: [
@@ -418,23 +495,18 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                       ),
                     ),
                   ),
+                  if (!_offline)
+                    TextButton.icon(
+                      onPressed: _turnInProgress ? null : _typeMessage,
+                      icon: const Icon(Icons.keyboard_outlined),
+                      label: Text(Localizations.localeOf(context).languageCode == 'ta' ? 'எழுதவும்' : 'Type instead'),
+                    ),
                   const SizedBox(height: 12),
                   if (!_offline)
-                    Wrap(
-                      alignment: WrapAlignment.center,
-                      spacing: 10,
-                      children: [
-                        for (final (code, name) in conversationLanguages.entries.map((e) => (e.key, e.value)))
-                          ChoiceChip(
-                            label: Text(
-                              name,
-                              style: const TextStyle(fontSize: 18),
-                            ),
-                            selected: _speakLang == code,
-                            onSelected: (_) =>
-                                setState(() => _speakLang = code),
-                          ),
-                      ],
+                    OutlinedButton.icon(
+                      onPressed: _turnInProgress ? null : _chooseLanguage,
+                      icon: const Icon(Icons.language),
+                      label: Text(conversationLanguages[_speakLang] ?? _speakLang),
                     ),
                 ],
               ),

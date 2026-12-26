@@ -49,7 +49,8 @@ class L10nEn extends L10n {
   String get landingLearnMore => 'Learn More';
 
   @override
-  String get landingVoiceLanguages => 'Voice in Tamil, English and Thanglish';
+  String get landingVoiceLanguages =>
+      'Voice in 10 Indian languages and English, including code-mixing';
 
   @override
   String get landingNavVoice => 'Voice';
@@ -74,7 +75,8 @@ class L10nEn extends L10n {
   String get landingAboutTitle => 'What AUNiM does';
 
   @override
-  String get landingAboutVoiceTitle => 'Talks in Tamil, English and Thanglish';
+  String get landingAboutVoiceTitle =>
+      'Talks in 10 Indian languages and English';
 
   @override
   String get landingAboutVoiceBody =>

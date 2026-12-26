@@ -250,6 +250,11 @@ class Pipeline:
                 reply = translated
             except (httpx.HTTPError, ValueError, KeyError):
                 out_lang = "en"
+        # Stored stories can contain Tamil script even when the selected reply
+        # language is Thanglish. Keep the visible reply in Latin script.
+        if out_lang == "ta-Latn":
+            from aunim.ai_gateway.language import tamil_to_latin
+            reply = tamil_to_latin(reply)
         # TTS text: Thanglish composer replies are spoken from their Tamil-script twin by the Tamil voice (D2.4.3).
         # A re-phrasing carries the same facts as its source, so the Tamil twin still says what is on screen.
         if (text is None or source == "llm_rephrase") and out_lang == "ta-Latn" and composed.text.get("ta"):

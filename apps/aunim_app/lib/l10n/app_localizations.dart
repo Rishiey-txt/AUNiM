@@ -173,7 +173,7 @@ abstract class L10n {
   /// No description provided for @landingVoiceLanguages.
   ///
   /// In en, this message translates to:
-  /// **'Voice in Tamil, English and Thanglish'**
+  /// **'Voice in 10 Indian languages and English, including code-mixing'**
   String get landingVoiceLanguages;
 
   /// No description provided for @landingNavVoice.
@@ -221,7 +221,7 @@ abstract class L10n {
   /// No description provided for @landingAboutVoiceTitle.
   ///
   /// In en, this message translates to:
-  /// **'Talks in Tamil, English and Thanglish'**
+  /// **'Talks in 10 Indian languages and English'**
   String get landingAboutVoiceTitle;
 
   /// No description provided for @landingAboutVoiceBody.

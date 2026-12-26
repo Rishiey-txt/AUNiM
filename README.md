@@ -17,11 +17,11 @@ Every piece of speech and chat in AUNiM goes through the Sarvam API — there is
 | **Saaras v4** | Speech-to-text for the patient's spoken turns, in Tamil, English and Thanglish (code-mixed Tamil/English), including Saaras's codemix mode. |
 | **Bulbul v4 Flash** | Text-to-speech for the companion's spoken replies, in the patient's own chosen language. |
 
-Languages: **Tamil (`ta`)**, **English (`en`)** and **Thanglish (`ta-Latn`)** — picked once by the patient and used for
-both the on-screen UI and the voice conversation.
+Conversation languages include Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, English and Thanglish. Interface localization currently covers Tamil and English. Language selection is available in patient conversation and settings.
 
-Set `AUNIM_SARVAM_API_KEY` in `backend/.env`, or set it from the app's own first-run setup screen, which stores it on
-the backend instead. Put the key on the backend, never in the Flutter app. A physical Android phone needs a backend
+Set `AUNIM_SARVAM_API_KEY` on the backend. Never put the key in the Flutter app. For the live demo, open [AUNiM on Render](https://aunim-demo.onrender.com/app/). The free instance may take time to wake and its SQLite data and media are ephemeral across restarts. Use fictional data only.
+
+A physical Android phone needs a backend
 address it can reach, since `10.0.2.2` works only in an emulator.
 
 ## Run it

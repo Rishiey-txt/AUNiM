@@ -4,6 +4,7 @@ import '../api.dart';
 import '../config.dart';
 import '../theme.dart';
 import '../util.dart';
+import 'server_sheet.dart';
 
 class AppCard extends StatelessWidget {
   const AppCard({
@@ -218,6 +219,14 @@ class ErrorView extends StatelessWidget {
               style: context.text.bodySmall,
               textAlign: TextAlign.center,
             ),
+            if (offline)
+              TextButton(
+                onPressed: () async {
+                  await showServerSheet(context);
+                  onRetry?.call();
+                },
+                child: const Text('Server address'),
+              ),
             if (onRetry != null) ...[
               const SizedBox(height: 16),
               OutlinedButton.icon(
