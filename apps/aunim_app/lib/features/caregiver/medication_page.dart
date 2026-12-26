@@ -23,59 +23,41 @@ class MedicationPage extends ConsumerWidget {
     return CgPage(
       title: 'Medication schedule',
       subtitle: 'AUNiM reminds and records answers. It never changes doses or gives medical advice.',
-      scroll: false,
       showHeader: false,
-      child: Column(
-        children: [
-          Expanded(
-            child: ref
-                .watch(apiGet(_path))
-                .when(
-                  loading: () => const LoadingView(),
-                  error: (e, _) => ErrorView(
-                    e,
-                    onRetry: () => ref.invalidate(apiGet(_path)),
-                  ),
-                  data: (d) {
-                    final list = (d as List).cast<Json>();
-                    if (list.isEmpty) {
-                      return EmptyView(
-                        icon: Icons.medication_outlined,
-                        title: 'No medications yet',
-                        body: 'Add each medicine with its times. Reminders ring on the patient\'s device.',
-                      );
-                    }
-                    return ListView(
-                      padding: const EdgeInsets.all(20),
-                      children: [
-                        for (final m in list)
-                          Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: _MedCard(
-                              med: m,
-                              patient: patient,
-                              write: write,
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+      actions: [
+        if (write)
+          FilledButton.icon(
+            onPressed: () => medicationWizard(context, ref, patient),
+            icon: const Icon(Icons.add),
+            label: const Text('Add medication'),
           ),
-          if (write)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-              child: Align(
-                alignment: Alignment.center,
-                child: FilledButton.icon(
-                  onPressed: () => medicationWizard(context, ref, patient),
-                  icon: const Icon(Icons.add),
-                  label: const Text('Add medication'),
-                ),
-              ),
-            ),
-        ],
-      ),
+      ],
+      child: ref
+          .watch(apiGet(_path))
+          .when(
+            loading: () => const LoadingView(),
+            error: (e, _) =>
+                ErrorView(e, onRetry: () => ref.invalidate(apiGet(_path))),
+            data: (d) {
+              final list = (d as List).cast<Json>();
+              if (list.isEmpty) {
+                return EmptyView(
+                  icon: Icons.medication_outlined,
+                  title: 'No medications yet',
+                  body: 'Add each medicine with its times. Reminders ring on the patient\'s device.',
+                );
+              }
+              return Column(
+                children: [
+                  for (final m in list)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: _MedCard(med: m, patient: patient, write: write),
+                    ),
+                ],
+              );
+            },
+          ),
     );
   }
 }

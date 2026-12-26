@@ -86,18 +86,6 @@ class MemoryVaultPage extends ConsumerWidget {
                 ],
               ),
             ),
-            if (write)
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-                child: Align(
-                  alignment: Alignment.center,
-                  child: FilledButton.icon(
-                    onPressed: () => memoryWizard(context, ref, patient),
-                    icon: const Icon(Icons.add),
-                    label: const Text('Add memory'),
-                  ),
-                ),
-              ),
           ],
         ),
       ),
@@ -113,34 +101,53 @@ class _Memories extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final path = pp(patient, '/memories?include_archived=true');
     final write = canWrite(patient);
-    return ref
-        .watch(apiGet(path))
-        .when(
-          loading: () => const LoadingView(),
-          error: (e, _) =>
-              ErrorView(e, onRetry: () => ref.invalidate(apiGet(path))),
-          data: (d) {
-            final list = (d as List).cast<Json>();
-            if (list.isEmpty) {
-              return EmptyView(
-                icon: Icons.photo_library_outlined,
-                title: 'No memories yet',
-                body: 'Add a photo, the people in it, roughly when it was, and the story. You can attach a family member\'s voice too.',
-              );
-            }
-            return SingleChildScrollView(
-              padding: const EdgeInsets.all(20),
-              child: CardGrid(
-                max: 3,
-                minWidth: 280,
-                children: [
-                  for (final m in list)
-                    _MemoryCard(memory: m, patient: patient, write: write),
-                ],
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          ref
+              .watch(apiGet(path))
+              .when(
+                loading: () => const LoadingView(),
+                error: (e, _) =>
+                    ErrorView(e, onRetry: () => ref.invalidate(apiGet(path))),
+                data: (d) {
+                  final list = (d as List).cast<Json>();
+                  if (list.isEmpty) {
+                    return EmptyView(
+                      icon: Icons.photo_library_outlined,
+                      title: 'No memories yet',
+                      body: 'Add a photo, the people in it, roughly when it was, and the story. You can attach a family member\'s voice too.',
+                    );
+                  }
+                  return Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: CardGrid(
+                      max: 3,
+                      minWidth: 280,
+                      children: [
+                        for (final m in list)
+                          _MemoryCard(
+                            memory: m,
+                            patient: patient,
+                            write: write,
+                          ),
+                      ],
+                    ),
+                  );
+                },
               ),
-            );
-          },
-        );
+          if (write)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: FilledButton.icon(
+                onPressed: () => memoryWizard(context, ref, patient),
+                icon: const Icon(Icons.add),
+                label: const Text('Add memory'),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 }
 

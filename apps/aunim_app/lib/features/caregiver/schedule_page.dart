@@ -109,22 +109,24 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     String label,
     VoidCallback onPressed,
   ) {
-    return Column(
-      children: [
-        Expanded(child: content),
-        if (write)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
-            child: Align(
-              alignment: Alignment.center,
-              child: FilledButton.icon(
-                onPressed: onPressed,
-                icon: const Icon(Icons.add),
-                label: Text(label),
+    return SingleChildScrollView(
+      child: Column(
+        children: [
+          content,
+          if (write)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+              child: Align(
+                alignment: Alignment.center,
+                child: FilledButton.icon(
+                  onPressed: onPressed,
+                  icon: const Icon(Icons.add),
+                  label: Text(label),
+                ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -145,74 +147,76 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                 body: 'Add the steps of a usual day — waking, meals, a walk, bedtime.',
               );
             }
-            return ListView(
+            return Padding(
               padding: const EdgeInsets.all(20),
-              children: [
-                for (final r in list)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      onTap: write ? () => _routineWizard(existing: r) : null,
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 90,
-                            child: Text(
-                              (r['times'] as List)
-                                  .map((t) => _t12(t as String))
-                                  .join('\n'),
-                              style: context.text.labelLarge,
+              child: Column(
+                children: [
+                  for (final r in list)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AppCard(
+                        onTap: write ? () => _routineWizard(existing: r) : null,
+                        child: Row(
+                          children: [
+                            SizedBox(
+                              width: 90,
+                              child: Text(
+                                (r['times'] as List)
+                                    .map((t) => _t12(t as String))
+                                    .join('\n'),
+                                style: context.text.labelLarge,
+                              ),
                             ),
-                          ),
-                          IconBadge(kindIcon(r), color: AppColors.blue),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  r['name'] as String,
-                                  style: context.text.titleSmall,
-                                ),
-                                Text(
-                                  [
-                                    describeRrule(r['rrule'] as String?),
-                                    if ((r['steps'] as List).isNotEmpty)
-                                      '${(r['steps'] as List).length} steps',
-                                  ].join(' · '),
-                                  style: context.text.bodySmall,
-                                ),
-                                Wrap(
-                                  spacing: 6,
-                                  children: [
-                                    for (final o
-                                        in (r['today'] as List).cast<Json>())
-                                      statusChip(o['status'] as String),
-                                  ],
-                                ),
-                              ],
+                            IconBadge(kindIcon(r), color: AppColors.blue),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    r['name'] as String,
+                                    style: context.text.titleSmall,
+                                  ),
+                                  Text(
+                                    [
+                                      describeRrule(r['rrule'] as String?),
+                                      if ((r['steps'] as List).isNotEmpty)
+                                        '${(r['steps'] as List).length} steps',
+                                    ].join(' · '),
+                                    style: context.text.bodySmall,
+                                  ),
+                                  Wrap(
+                                    spacing: 6,
+                                    children: [
+                                      for (final o
+                                          in (r['today'] as List).cast<Json>())
+                                        statusChip(o['status'] as String),
+                                    ],
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                          Switch(
-                            value: r['active'] == true,
-                            onChanged: write
-                                ? (v) async {
-                                    await guard(
-                                      context,
-                                      () => Api.instance.patch(
-                                        pp(p, '/routines/${r['id']}'),
-                                        {'active': v},
-                                      ),
-                                    );
-                                    ref.invalidate(apiGet(path));
-                                  }
-                                : null,
-                          ),
-                        ],
+                            Switch(
+                              value: r['active'] == true,
+                              onChanged: write
+                                  ? (v) async {
+                                      await guard(
+                                        context,
+                                        () => Api.instance.patch(
+                                          pp(p, '/routines/${r['id']}'),
+                                          {'active': v},
+                                        ),
+                                      );
+                                      ref.invalidate(apiGet(path));
+                                    }
+                                  : null,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             );
           },
         );
@@ -235,76 +239,79 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                 body: 'Visits, doctor appointments, birthdays and anniversaries appear here.',
               );
             }
-            return ListView(
+            return Padding(
               padding: const EdgeInsets.all(20),
-              children: [
-                for (final e in list)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 10),
-                    child: AppCard(
-                      onTap: write ? () => _eventWizard(existing: e) : null,
-                      child: Row(
-                        children: [
-                          IconBadge(
-                            kindIcon({'icon': e['kind']}),
-                            color: AppColors.purple,
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  e['title'] as String,
-                                  style: context.text.titleSmall,
-                                ),
-                                Text(
-                                  [
-                                    DateFormat('EEE d MMM yyyy, h:mm a').format(
-                                      DateTime.parse(
-                                        e['starts_at_local'] as String,
-                                      ),
-                                    ),
-                                    if (e['rrule'] != null)
-                                      describeRrule(e['rrule'] as String?),
-                                    if (e['location'] != null) e['location'],
-                                  ].join(' · '),
-                                  style: context.text.bodySmall,
-                                ),
-                              ],
+              child: Column(
+                children: [
+                  for (final e in list)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: AppCard(
+                        onTap: write ? () => _eventWizard(existing: e) : null,
+                        child: Row(
+                          children: [
+                            IconBadge(
+                              kindIcon({'icon': e['kind']}),
+                              color: AppColors.purple,
                             ),
-                          ),
-                          StatusChip(
-                            e['kind'] as String,
-                            color: AppColors.purple,
-                          ),
-                          if (write)
-                            IconButton(
-                              tooltip: 'Cancel event',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                if (!await confirm(
-                                  context,
-                                  'Cancel this event?',
-                                  'Future reminders for it will be removed from the device.',
-                                  danger: true,
-                                ))
-                                  return;
-                                if (!mounted) return;
-                                await guard(
-                                  context,
-                                  () => Api.instance.delete(
-                                    pp(p, '/calendar-events/${e['id']}'),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    e['title'] as String,
+                                    style: context.text.titleSmall,
                                   ),
-                                );
-                                ref.invalidate(apiGet(path));
-                              },
+                                  Text(
+                                    [
+                                      DateFormat('EEE d MMM yyyy, h:mm a')
+                                          .format(
+                                            DateTime.parse(
+                                              e['starts_at_local'] as String,
+                                            ),
+                                          ),
+                                      if (e['rrule'] != null)
+                                        describeRrule(e['rrule'] as String?),
+                                      if (e['location'] != null) e['location'],
+                                    ].join(' · '),
+                                    style: context.text.bodySmall,
+                                  ),
+                                ],
+                              ),
                             ),
-                        ],
+                            StatusChip(
+                              e['kind'] as String,
+                              color: AppColors.purple,
+                            ),
+                            if (write)
+                              IconButton(
+                                tooltip: 'Cancel event',
+                                icon: const Icon(Icons.delete_outline),
+                                onPressed: () async {
+                                  if (!await confirm(
+                                    context,
+                                    'Cancel this event?',
+                                    'Future reminders for it will be removed from the device.',
+                                    danger: true,
+                                  ))
+                                    return;
+                                  if (!mounted) return;
+                                  await guard(
+                                    context,
+                                    () => Api.instance.delete(
+                                      pp(p, '/calendar-events/${e['id']}'),
+                                    ),
+                                  );
+                                  ref.invalidate(apiGet(path));
+                                },
+                              ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-              ],
+                ],
+              ),
             );
           },
         );
