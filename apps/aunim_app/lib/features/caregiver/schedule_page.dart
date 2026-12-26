@@ -460,6 +460,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                         avatar: Icon(kindIcon({'icon': e.key}), size: 18),
                         label: Text(e.value),
                         selected: icon == e.key,
+                        showCheckmark: false,
                         onSelected: (_) => set(() => icon = e.key),
                       ),
                   ],
@@ -639,6 +640,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                         avatar: Icon(kindIcon({'icon': k}), size: 18),
                         label: Text(k[0].toUpperCase() + k.substring(1)),
                         selected: kind == k,
+                        showCheckmark: false,
                         onSelected: (_) => set(() {
                           kind = k;
                           if ((k == 'birthday' || k == 'anniversary') &&
