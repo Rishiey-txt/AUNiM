@@ -10,7 +10,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/solid_surface.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/audio.dart';
 import '../../services/device_service.dart';
@@ -383,7 +383,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                     const PatientSosShortcut(),
                   const Spacer(),
                   if (_lastSegments != null)
-                    LiquidGlassButton(
+                    SolidButton(
                       onPressed: () => AudioService.instance.playSegments(
                         _lastSegments!,
                         speed: _speed,
@@ -452,12 +452,12 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                         spacing: 12,
                         runSpacing: 12,
                         children: [
-                          LiquidGlassButton(
+                          SolidButton(
                             onPressed: () => context.go('/p/memories'),
                             icon: Icons.photo_library,
                             label: t.navMemories,
                           ),
-                          LiquidGlassButton(
+                          SolidButton(
                             onPressed: () => context.go('/p/today'),
                             icon: Icons.today,
                             label: t.navToday,
@@ -480,7 +480,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                         : t.talkToAunim,
                     child: AnimatedSwitcher(
                       duration: const Duration(milliseconds: 220),
-                      child: LiquidGlassIconButton(
+                      child: SolidIconButton(
                         key: ValueKey(_state == AvatarState.listening),
                         onPressed: _onTalk,
                         label: _state == AvatarState.listening

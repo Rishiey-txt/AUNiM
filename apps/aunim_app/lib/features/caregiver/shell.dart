@@ -9,7 +9,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/solid_surface.dart';
 import '../../services/caregiver_inbox.dart';
 import 'activity_page.dart';
 import 'alerts_page.dart';
@@ -134,7 +134,15 @@ class _CaregiverShellState extends ConsumerState<CaregiverShell> {
               backgroundColor: Colors.transparent,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
-              child: SafeArea(child: sidebar),
+              child: SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 12, 12, 12),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(20),
+                    child: sidebar,
+                  ),
+                ),
+              ),
             ),
       body: SafeArea(
         child: Row(
@@ -164,7 +172,7 @@ class _Sidebar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LiquidGlassSurface(
+    return SolidSurface(
       borderRadius: 0,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(14, 18, 14, 18),
@@ -253,7 +261,7 @@ class _TopBar extends ConsumerWidget {
     final me = ref.watch(sessionProvider.select((s) => s.caregiver));
     return Padding(
       padding: const EdgeInsets.fromLTRB(8, 8, 14, 6),
-      child: LiquidGlassSurface(
+      child: SolidSurface(
         borderRadius: 24,
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
         child: Row(
@@ -434,7 +442,7 @@ class CgPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final header = Padding(
       padding: const EdgeInsets.fromLTRB(8, 6, 8, 14),
-      child: LiquidGlassSurface(
+      child: SolidSurface(
         borderRadius: 22,
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Wrap(

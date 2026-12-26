@@ -9,7 +9,7 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/solid_surface.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/audio.dart';
 import '../../services/device_service.dart';
@@ -199,7 +199,7 @@ class _TalkCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final t = L10n.of(context);
-    return LiquidGlassSurface(
+    return SolidSurface(
       onTap: onTap,
       tint: AppColors.orange,
       borderRadius: 28,
@@ -321,7 +321,7 @@ class _NextCard extends StatelessWidget {
           const SizedBox(height: 12),
           SizedBox(
             width: double.infinity,
-            child: LiquidGlassButton(
+            child: SolidButton(
               onPressed: onViewAll,
               icon: Icons.arrow_forward_rounded,
               label: t.viewAll,

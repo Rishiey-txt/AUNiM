@@ -5,7 +5,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
-import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/solid_surface.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/device_service.dart';
 import 'family_page.dart';
@@ -253,7 +253,7 @@ class PatientHeader extends StatelessWidget {
         PatientTokens.bodyMin;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-      child: LiquidGlassSurface(
+      child: SolidSurface(
         borderRadius: 24,
         padding: EdgeInsets.symmetric(
           horizontal: 16,

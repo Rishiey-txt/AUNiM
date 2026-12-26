@@ -1,14 +1,10 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 
 import '../theme.dart';
 
-/// A restrained glass material for high-priority mobile actions.
-/// The blur is intentionally contained to the control, so the app keeps a clear
-/// reading surface instead of turning the whole screen into glassmorphism.
-class LiquidGlassSurface extends StatelessWidget {
-  const LiquidGlassSurface({
+/// An opaque, theme-aware surface for controls and navigation.
+class SolidSurface extends StatelessWidget {
+  const SolidSurface({
     super.key,
     required this.child,
     this.onTap,
@@ -27,77 +23,29 @@ class LiquidGlassSurface extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final radius = BorderRadius.circular(borderRadius);
     final dark = darkMode ?? context.isDark;
-    final body = ClipRRect(
-      borderRadius: radius,
-      child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              stops: const [0, 0.48, 1],
-              colors: [
-                (dark ? const Color(0xFF1A1A1A) : Colors.white).withValues(
-                  alpha: dark ? 0.82 : 0.82,
-                ),
-                tint.withValues(alpha: dark ? 0.2 : 0.12),
-                (dark ? const Color(0xFF1A1A1A) : Colors.white).withValues(
-                  alpha: dark ? 0.72 : 0.68,
-                ),
-              ],
-            ),
-            border: Border.all(
-              color: (dark ? Colors.white : tint).withValues(
-                alpha: dark ? 0.14 : 0.18,
-              ),
-              width: 1,
-            ),
-            borderRadius: radius,
-            boxShadow: AppColors.softShadow(dark),
-          ),
-          child: Stack(
-            children: [
-              Padding(padding: padding, child: child),
-              Positioned(
-                top: 0,
-                left: 18,
-                right: 18,
-                height: 1,
-                child: IgnorePointer(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: [
-                          Colors.white.withValues(alpha: 0),
-                          Colors.white.withValues(alpha: dark ? 0.26 : 0.72),
-                          Colors.white.withValues(alpha: 0),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+    final radius = BorderRadius.circular(borderRadius);
+    final surface = Material(
+      color: dark ? AppColors.darkCard : Colors.white,
+      shape: RoundedRectangleBorder(
+        borderRadius: radius,
+        side: BorderSide(
+          color: dark ? Colors.white24 : tint.withValues(alpha: 0.22),
         ),
       ),
-    );
-    if (onTap == null) return body;
-    return Semantics(
-      button: true,
-      child: Material(
-        type: MaterialType.transparency,
-        child: InkWell(borderRadius: radius, onTap: onTap, child: body),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(padding: padding, child: child),
       ),
     );
+    return onTap == null ? surface : Semantics(button: true, child: surface);
   }
 }
 
-class LiquidGlassButton extends StatelessWidget {
-  const LiquidGlassButton({
+class SolidButton extends StatelessWidget {
+  const SolidButton({
     super.key,
     required this.onPressed,
     required this.label,
@@ -126,7 +74,7 @@ class LiquidGlassButton extends StatelessWidget {
       width: expand ? double.infinity : null,
       child: ConstrainedBox(
         constraints: const BoxConstraints(minHeight: PatientTokens.touchMin),
-        child: LiquidGlassSurface(
+        child: SolidSurface(
           onTap: onPressed,
           tint: tint,
           borderRadius: 18,
@@ -144,8 +92,8 @@ class LiquidGlassButton extends StatelessWidget {
   }
 }
 
-class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const LiquidGlassAppBar({
+class SolidAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const SolidAppBar({
     super.key,
     this.leading,
     this.title,
@@ -169,45 +117,16 @@ class LiquidGlassAppBar extends StatelessWidget implements PreferredSizeWidget {
       title: title,
       actions: actions,
       centerTitle: centerTitle,
-      backgroundColor: Colors.transparent,
+      backgroundColor: dark ? AppColors.darkCard : Colors.white,
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      flexibleSpace: ClipRect(
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
-          child: DecoratedBox(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [
-                  (dark ? AppColors.darkCard : Colors.white).withValues(
-                    alpha: dark ? 0.84 : 0.82,
-                  ),
-                  AppColors.orange.withValues(alpha: dark ? 0.12 : 0.08),
-                  (dark ? AppColors.darkBg : Colors.white).withValues(
-                    alpha: dark ? 0.78 : 0.72,
-                  ),
-                ],
-              ),
-              border: Border(
-                bottom: BorderSide(
-                  color: (dark ? Colors.white : AppColors.orange).withValues(
-                    alpha: dark ? 0.12 : 0.14,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }
 
-class LiquidGlassIconButton extends StatelessWidget {
-  const LiquidGlassIconButton({
+class SolidIconButton extends StatelessWidget {
+  const SolidIconButton({
     super.key,
     required this.onPressed,
     required this.icon,
@@ -224,7 +143,7 @@ class LiquidGlassIconButton extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     label: label,
-    child: LiquidGlassSurface(
+    child: SolidSurface(
       onTap: onPressed,
       tint: tint,
       borderRadius: 999,
@@ -236,7 +155,7 @@ class LiquidGlassIconButton extends StatelessWidget {
   );
 }
 
-/// Floating, translucent bottom navigation: a rounded glass pill that sits above the screen edge.
+/// Bottom navigation with an opaque surface.
 class FloatingNavBar extends StatelessWidget {
   const FloatingNavBar({
     super.key,
@@ -258,10 +177,12 @@ class FloatingNavBar extends StatelessWidget {
       top: false,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-        child: LiquidGlassSurface(
+        child: SolidSurface(
           borderRadius: 32,
           child: SizedBox(
-            height: 84 + (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 32),
+            height:
+                84 +
+                (MediaQuery.textScalerOf(context).scale(14) - 14).clamp(0, 32),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(

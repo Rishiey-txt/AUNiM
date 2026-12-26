@@ -35,7 +35,7 @@ class AppColors {
   static const darkInkSoft = Color(0xFFC9C2BA);
   static const darkLine = Color(0xFF2E2A26);
 
-  /// Warm orange gradient: used for the mic button, avatar and glass accents.
+  /// Warm orange gradient: used for the mic button, avatar accents.
   static const gradient = LinearGradient(
     colors: [orangeLight, orange, orangeDeep],
     begin: Alignment.topLeft,

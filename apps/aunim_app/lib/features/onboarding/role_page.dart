@@ -4,7 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/liquid_glass.dart';
+import '../../core/widgets/solid_surface.dart';
 
 /// Profile selection (reference screen 2): the same app runs as a patient device or a caregiver console.
 class RolePage extends StatelessWidget {
@@ -31,7 +31,7 @@ class RolePage extends StatelessWidget {
       ),
     ];
     return Scaffold(
-      appBar: LiquidGlassAppBar(
+      appBar: SolidAppBar(
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
           onPressed: () => context.go('/'),
