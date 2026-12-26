@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +10,7 @@ import '../../core/widgets/common.dart';
 import 'providers.dart';
 
 String langLabel(String code) =>
-    const {'ta': 'Tamil', 'en': 'English', 'ta-Latn': 'Thanglish', 'mirror': 'their own language'}[code] ?? code;
+    conversationLanguages[code] ?? (code == 'mirror' ? 'their own language' : code);
 
 IconData kindIcon(Json o) {
   final icon = (o['icon'] ?? o['kind']) as String;

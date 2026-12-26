@@ -43,8 +43,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/',
     redirect: (context, state) {
       final s = ref.read(sessionProvider);
-      if (!s.ready)
+      if (!s.ready) {
         return state.matchedLocation == '/splash' ? null : '/splash';
+      }
       final loc = state.matchedLocation;
       if (s.uiLocale == null) return loc == '/lang' ? null : '/lang';
       if (s.aiConfiguredKnown && !s.aiConfigured) {
@@ -75,7 +76,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/p/memory/:id',
-        builder: (_, st) => MemoryViewPage(memoryId: st.pathParameters['id']!),
+        builder: (_, st) => MemoryViewPage(
+          memoryId: st.pathParameters['id']!,
+          autoplay: st.uri.queryParameters['play'] == '1',
+        ),
       ),
       GoRoute(
         path: '/p/reminder/:id',
@@ -226,8 +230,9 @@ class _AunimAppState extends ConsumerState<AunimApp>
         if (locale == null) return const Locale('en');
         for (final l in supported) {
           if (l.languageCode == locale.languageCode &&
-              l.scriptCode == locale.scriptCode)
+              l.scriptCode == locale.scriptCode) {
             return l;
+          }
         }
         return supported.firstWhere(
           (l) => l.languageCode == locale.languageCode,

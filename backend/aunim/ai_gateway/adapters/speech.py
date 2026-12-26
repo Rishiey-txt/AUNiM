@@ -12,6 +12,7 @@ import httpx
 
 from aunim.core.config import get_settings
 from aunim.system import runtime
+from aunim.languages import LANGUAGES
 
 
 class SpeechUnavailable(RuntimeError):
@@ -40,7 +41,7 @@ class SarvamSTT:
             response = httpx.post(
                 f"{settings.sarvam_base_url.rstrip('/')}/speech-to-text",
                 headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
-                data={"model": self.engine, "mode": "codemix" if language == "ta-Latn" else "transcribe"},
+                data={"model": self.engine, "mode": "codemix"},
                 files={"file": ("speech.m4a", audio, mime or "audio/mp4")},
                 timeout=settings.sarvam_timeout_seconds,
             )
@@ -63,16 +64,16 @@ class SarvamTTS:
         return bool(runtime.effective(get_settings().sarvam_api_key))
 
     @staticmethod
-    def cache_key(text: str, voice: str, rate: str) -> str:
-        return hashlib.sha256(f"bulbul:v4-flash|ta-IN|{voice}|{rate}|{text}".encode()).hexdigest()[:40]
+    def cache_key(text: str, voice: str, rate: str, language: str = "ta-IN") -> str:
+        return hashlib.sha256(f"bulbul:v4-flash|{language}|{voice}|{rate}|{text}".encode()).hexdigest()[:40]
 
     def path(self, key: str) -> Path:
         return self.cache_dir / f"{key}.wav"
 
-    def synthesize(self, text: str, voice: str = "female_ta", rate: str = "slow") -> str:
+    def synthesize(self, text: str, voice: str = "female_ta", rate: str = "slow", language: str = "ta-IN") -> str:
         """Return a cache key for audio of `text`; synthesises on a cache miss."""
         settings = get_settings()
-        key = self.cache_key(text, voice, rate)
+        key = self.cache_key(text, voice, rate, language)
         output = self.path(key)
         if output.exists():
             return key
@@ -80,7 +81,7 @@ class SarvamTTS:
             response = httpx.post(
                 f"{settings.sarvam_base_url.rstrip('/')}/text-to-speech",
                 headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
-                json={"text": text, "language_code": "ta-IN", "model": self.engine,
+                json={"text": text, "language_code": language, "model": self.engine,
                       "speaker": "simran_en_customer", "pace": 0.85 if rate == "slow" else 1.0,
                       "output_audio_codec": "wav"},
                 timeout=settings.sarvam_timeout_seconds,

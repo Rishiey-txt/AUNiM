@@ -11,6 +11,9 @@ device's own voice) whenever Sarvam is unreachable or AUNIM_SARVAM_API_KEY is un
 
 from __future__ import annotations
 
+from aunim.languages import CONVERSATION_LANGUAGES, LANGUAGES
+from aunim.ai_gateway.adapters.speech import SpeechUnavailable
+
 import re
 import threading
 import time
@@ -159,7 +162,7 @@ class Pipeline:
     def run(self, inp: TurnInput) -> TurnOutput:
         t0 = time.perf_counter()
         text = inp.text.strip()
-        in_lang = inp.input_language if inp.input_language in ("ta", "en", "ta-Latn") else detect_language(text)
+        in_lang = inp.input_language if inp.input_language in CONVERSATION_LANGUAGES else detect_language(text)
         out_lang = reply_language_for(self.patient, in_lang)
         self.state.turn_index += 1
 
@@ -226,6 +229,27 @@ class Pipeline:
                 suggested_memory_id: str | None = None, next_stage: str | None = None,
                 active: dict[str, Any] | None = None, pack_ids: set[str] | None = None) -> TurnOutput:
         reply = text if text is not None else composed.get(out_lang)
+        if out_lang not in composed.text and text is None:
+            # Translate the grounded composer output. If translation fails, identify
+            # the actual language so the client can speak the fallback correctly.
+            import httpx
+            from aunim.system import runtime
+            settings = get_settings()
+            try:
+                response = httpx.post(
+                    f"{settings.sarvam_base_url.rstrip('/')}/translate",
+                    headers={"api-subscription-key": runtime.effective(settings.sarvam_api_key)},
+                    json={"input": reply, "source_language_code": "en-IN",
+                          "target_language_code": LANGUAGES[out_lang][1], "model": "mayura:v1"},
+                    timeout=settings.sarvam_timeout_seconds,
+                )
+                response.raise_for_status()
+                translated = response.json()["translated_text"]
+                if not isinstance(translated, str) or not translated.strip():
+                    raise ValueError("empty translation")
+                reply = translated
+            except (httpx.HTTPError, ValueError, KeyError):
+                out_lang = "en"
         # TTS text: Thanglish composer replies are spoken from their Tamil-script twin by the Tamil voice (D2.4.3).
         # A re-phrasing carries the same facts as its source, so the Tamil twin still says what is on screen.
         if (text is None or source == "llm_rephrase") and out_lang == "ta-Latn" and composed.text.get("ta"):
@@ -285,6 +309,8 @@ class Pipeline:
         if not get_settings().llm_rephrase_facts:
             return None, "composer"
         src = composed.get(out_lang)
+        if out_lang not in composed.text:
+            return None, "composer"
         facts = pack.facts(all_names)
         facts.allowed_text += " " + src
         text = self._try_llm("rephrase", prompts.rephrase_messages(out_lang, src), out_lang, facts, source_text=src, max_tokens=90)
@@ -461,15 +487,17 @@ class Pipeline:
             return self._finish(inp, "smalltalk", intent_source, in_lang, out_lang, fb.NOT_PRESENT, "composer", t0)
         if detail == "thanks":
             return self._finish(inp, "smalltalk", intent_source, in_lang, out_lang, fb.thanks_reply(), "composer", t0)
-        if detail and detail.startswith("topic:") and detail[6:] in fb.TOPIC_REPLIES:
+        if detail == "topic:uncertain":
+            return self._finish(inp, "smalltalk", intent_source, in_lang, out_lang, fb.TOPIC_REPLIES["uncertain"], "composer", t0)
+        if detail and detail.startswith("topic:") and detail[6:] in fb.TOPIC_REPLIES and detail[6:] not in ("distress", "uncertain"):
             return self._finish(inp, "smalltalk", intent_source, in_lang, out_lang, fb.TOPIC_REPLIES[detail[6:]], "composer", t0)
-        composed = fb.greeting(self.name)
+        composed = fb.TOPIC_REPLIES[detail[6:]] if detail in ("topic:distress", "topic:uncertain") else fb.greeting(self.name)
         if detail == "greeting":
             return self._finish(inp, "smalltalk", intent_source, in_lang, out_lang, composed, "composer", t0)
         pack = packs.pack_smalltalk(self.db, self.patient)
         llm_text = self._try_llm("smalltalk", prompts.smalltalk_messages(out_lang, self.name, text, self.state.history),
                                  out_lang, pack.facts(all_names), max_tokens=80, extra_check=check_smalltalk)
-        if llm_text is None:
+        if llm_text is None and detail not in ("topic:distress", "topic:uncertain"):
             composed = fb.tri("I'm here with you. Would you like to look at your photos or hear today's plan?",
                               "Naan unga kooda irukken. Photos paarkalaamaa, illa innaikku plan kekkalaamaa?",
                               "நான் உங்களுடன் இருக்கிறேன். புகைப்படங்களைப் பார்க்கலாமா, அல்லது இன்றைய திட்டத்தைக் கேட்கலாமா?")
@@ -491,7 +519,14 @@ def synthesize_segments(out: TurnOutput, patient: Patient) -> list[dict[str, Any
     spoken by the device's Tamil voice right away while synthesis completes in the background to warm the cache."""
     ts = time.perf_counter()
     device_ta = [{"lang": "ta", "text": out.text, "device_tts": {"locale": "ta-IN", "text": out.tts_text}}]
-    if out.tts_language == "ta" and script_of(out.tts_text) in ("Taml", "Mixed"):
+    if out.tts_language in LANGUAGES and out.tts_language not in ("ta", "en"):
+        language = LANGUAGES[out.tts_language][1]
+        try:
+            key = get_tts().synthesize(out.tts_text, rate=patient.speech_rate, language=language)
+            segs = [{"lang": out.tts_language, "text": out.text, "audio_url": sign_path(f"/v1/conversation/tts/{key}", 3600), "engine": "bulbul:v4-flash"}]
+        except SpeechUnavailable:
+            segs = [{"lang": out.tts_language, "text": out.text, "device_tts": {"locale": language, "text": out.tts_text}}]
+    elif out.tts_language == "ta" and script_of(out.tts_text) in ("Taml", "Mixed"):
         tts = get_tts()
         voice = patient.voice or "female_ta"
         runs = tamil_speech.split_runs(out.tts_text)

@@ -84,14 +84,12 @@ class SessionState {
   );
 }
 
-Locale localeFor(String lang) => switch (lang) {
-  'ta' => const Locale('ta'),
-  'en' => const Locale('en'),
-  _ => const Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn'),
-};
+Locale localeFor(String lang) => lang == 'ta-Latn'
+    ? const Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn')
+    : Locale(lang);
 
 String langCode(Locale l) =>
-    l.scriptCode == 'Latn' ? 'ta-Latn' : l.languageCode;
+    l.languageCode == 'ta' && l.scriptCode == 'Latn' ? 'ta-Latn' : l.languageCode;
 
 class SessionController extends Notifier<SessionState> {
   @override
@@ -105,8 +103,9 @@ class SessionController extends Notifier<SessionState> {
       (m) => m.name == modeName,
       orElse: () => AppMode.none,
     );
-    if (mode == AppMode.caregiver && !Api.instance.hasCaregiver)
+    if (mode == AppMode.caregiver && !Api.instance.hasCaregiver) {
       mode = AppMode.none;
+    }
     if (mode == AppMode.patient && !Api.instance.hasDevice) mode = AppMode.none;
     final uiLangCode = prefs.getString('ui_lang');
     // A cached server configuration avoids startup network work; a fresh install checks in the background.
@@ -265,10 +264,12 @@ class SessionController extends Notifier<SessionState> {
   }) async {
     final prefs = await SharedPreferences.getInstance();
     if (lang != null) await prefs.setString('patient_lang', lang);
-    if (textScale != null)
+    if (textScale != null) {
       await prefs.setDouble('patient_text_scale', textScale);
-    if (themeMode != null)
+    }
+    if (themeMode != null) {
       await prefs.setString('patient_theme', themeMode.name);
+    }
     state = state.copyWith(
       patientLocale: lang != null ? localeFor(lang) : null,
       textScale: textScale,

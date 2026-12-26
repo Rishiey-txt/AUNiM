@@ -39,7 +39,9 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
   void dispose() {
     _repeat?.cancel();
     AudioService.instance.stopOutput();
-    if (DeviceService.instance.showingReminder == widget.occurrenceId) DeviceService.instance.showingReminder = null;
+    if (DeviceService.instance.showingReminder == widget.occurrenceId) {
+      DeviceService.instance.showingReminder = null;
+    }
     super.dispose();
   }
 
@@ -58,7 +60,12 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
   String _sentence(L10n t) {
     final o = _o!;
     if (o.isMedication) {
-      return [t.reminderMedicine, o.title, o.data['dosage_text'], o.data['instructions_text']].whereType<String>().join('. ');
+      return [
+        t.reminderMedicine,
+        o.title,
+        o.data['dosage_text'],
+        o.data['instructions_text'],
+      ].whereType<String>().join('. ');
     }
     return t.reminderRoutine(o.title);
   }
@@ -68,7 +75,10 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
     _spoken++;
     final t = L10n.of(context);
     final text = _asking ? t.didYouTakeIt : _sentence(t);
-    await AudioService.instance.speakDevice(text, 'en-IN');
+    final locale = Localizations.localeOf(context).languageCode == 'ta'
+        ? 'ta-IN'
+        : 'en-IN';
+    await AudioService.instance.speakDevice(text, locale);
   }
 
   void _close() {
@@ -97,7 +107,9 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
 
   Future<void> _later() async {
     final ok = await DeviceService.instance.snooze(_o!.id);
-    if (!ok && mounted) return; // limit reached: the Later button is hidden below
+    if (!ok && mounted) {
+      return; // limit reached: the Later button is hidden below
+    }
     _close();
   }
 
@@ -112,7 +124,10 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
     final o = _o;
     if (o == null) return const Scaffold(body: LoadingView());
     final canSnooze = o.snoozes < o.maxSnoozes;
-    final big = context.text.headlineLarge?.copyWith(color: Colors.white, fontSize: 30 * (context.width < 400 ? 0.9 : 1.0));
+    final big = context.text.headlineLarge?.copyWith(
+      color: Colors.white,
+      fontSize: 30 * (context.width < 400 ? 0.9 : 1.0),
+    );
     return PopScope(
       canPop: false,
       child: Scaffold(
@@ -123,54 +138,123 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
               padding: const EdgeInsets.all(24),
               child: MaxWidth(
                 max: 620,
-                child: Column(children: [
-                  IconBadge(occIcon(o), color: occColor(o), size: 130),
-                  const SizedBox(height: 22),
-                  Text(_asking ? t.didYouTakeIt : (o.isMedication ? t.reminderMedicine : t.reminderRoutine(o.title)),
-                      style: context.text.displayMedium, textAlign: TextAlign.center),
-                  const SizedBox(height: 10),
-                  Text(occLocalTime(o), style: context.text.headlineSmall?.copyWith(color: AppColors.orangeDeep)),
-                  if (o.isMedication) ...[
-                    const SizedBox(height: 14),
-                    AppCard(
-                      padding: const EdgeInsets.all(20),
-                      child: Column(children: [
-                        Text(o.title, style: context.text.headlineMedium, textAlign: TextAlign.center),
-                        if (o.data['dosage_text'] != null) Text(o.data['dosage_text'] as String, style: context.text.headlineSmall, textAlign: TextAlign.center),
-                        if (o.data['instructions_text'] != null)
-                          Text(o.data['instructions_text'] as String, style: context.text.titleLarge?.copyWith(color: context.inkSoft), textAlign: TextAlign.center),
-                      ]),
+                child: Column(
+                  children: [
+                    const Align(
+                      alignment: Alignment.centerRight,
+                      child: PatientSosShortcut(),
+                    ),
+                    IconBadge(occIcon(o), color: occColor(o), size: 130),
+                    const SizedBox(height: 22),
+                    Text(
+                      _asking
+                          ? t.didYouTakeIt
+                          : (o.isMedication
+                                ? t.reminderMedicine
+                                : t.reminderRoutine(o.title)),
+                      style: context.text.displayMedium,
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      occLocalTime(o),
+                      style: context.text.headlineSmall?.copyWith(
+                        color: AppColors.orangeDeep,
+                      ),
+                    ),
+                    if (o.isMedication) ...[
+                      const SizedBox(height: 14),
+                      AppCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          children: [
+                            Text(
+                              o.title,
+                              style: context.text.headlineMedium,
+                              textAlign: TextAlign.center,
+                            ),
+                            if (o.data['dosage_text'] != null)
+                              Text(
+                                o.data['dosage_text'] as String,
+                                style: context.text.headlineSmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            if (o.data['instructions_text'] != null)
+                              Text(
+                                o.data['instructions_text'] as String,
+                                style: context.text.titleLarge?.copyWith(
+                                  color: context.inkSoft,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    for (final s in ((o.data['steps'] as List?) ?? []))
+                      Padding(
+                        padding: const EdgeInsets.only(top: 6),
+                        child: Text(
+                          '• ${(s as Map)['text']}',
+                          style: context.text.titleLarge,
+                        ),
+                      ),
+                    const SizedBox(height: 30),
+                    if (o.resolved && !_asking)
+                      FilledButton(onPressed: _close, child: Text(t.close))
+                    else if (!_asking) ...[
+                      _Huge(
+                        label: t.reminderOk,
+                        color: AppColors.green,
+                        style: big,
+                        onTap: _ok,
+                      ),
+                      if (canSnooze) ...[
+                        const SizedBox(height: 14),
+                        _Huge(
+                          label: t.reminderLater,
+                          color: AppColors.amber,
+                          style: big,
+                          onTap: _later,
+                        ),
+                      ],
+                    ] else ...[
+                      _Huge(
+                        label: t.yes,
+                        color: AppColors.green,
+                        style: big,
+                        onTap: () => _report(true),
+                      ),
+                      const SizedBox(height: 14),
+                      _Huge(
+                        label: t.no,
+                        color: AppColors.amber,
+                        style: big,
+                        onTap: () => _report(false),
+                      ),
+                      const SizedBox(height: 10),
+                      TextButton(
+                        onPressed: () => _report(null),
+                        child: Text(t.notSure, style: context.text.titleLarge),
+                      ),
+                    ],
+                    const SizedBox(height: 18),
+                    TextButton.icon(
+                      onPressed: () {
+                        _repeat?.cancel();
+                        AudioService.instance.stopOutput();
+                        context.push(
+                          '/p/reminder-talk/${o.id}?stage=${_asking ? 'report' : 'ack'}',
+                        );
+                      },
+                      icon: const Icon(Icons.mic_rounded, size: 28),
+                      label: Text(
+                        t.talkToAunim,
+                        style: context.text.titleMedium,
+                      ),
                     ),
                   ],
-                  for (final s in ((o.data['steps'] as List?) ?? []))
-                    Padding(padding: const EdgeInsets.only(top: 6), child: Text('• ${(s as Map)['text']}', style: context.text.titleLarge)),
-                  const SizedBox(height: 30),
-                  if (o.resolved && !_asking)
-                    FilledButton(onPressed: _close, child: Text(t.close))
-                  else if (!_asking) ...[
-                    _Huge(label: t.reminderOk, color: AppColors.green, style: big, onTap: _ok),
-                    if (canSnooze) ...[
-                      const SizedBox(height: 14),
-                      _Huge(label: t.reminderLater, color: AppColors.amber, style: big, onTap: _later),
-                    ],
-                  ] else ...[
-                    _Huge(label: t.yes, color: AppColors.green, style: big, onTap: () => _report(true)),
-                    const SizedBox(height: 14),
-                    _Huge(label: t.no, color: AppColors.amber, style: big, onTap: () => _report(false)),
-                    const SizedBox(height: 10),
-                    TextButton(onPressed: () => _report(null), child: Text(t.notSure, style: context.text.titleLarge)),
-                  ],
-                  const SizedBox(height: 18),
-                  TextButton.icon(
-                    onPressed: () {
-                      _repeat?.cancel();
-                      AudioService.instance.stopOutput();
-                      context.push('/p/reminder-talk/${o.id}?stage=${_asking ? 'report' : 'ack'}');
-                    },
-                    icon: const Icon(Icons.mic_rounded, size: 28),
-                    label: Text(t.talkToAunim, style: context.text.titleMedium),
-                  ),
-                ]),
+                ),
               ),
             ),
           ),
@@ -181,7 +265,12 @@ class _ReminderPageState extends ConsumerState<ReminderPage> {
 }
 
 class _Huge extends StatelessWidget {
-  const _Huge({required this.label, required this.color, required this.onTap, this.style});
+  const _Huge({
+    required this.label,
+    required this.color,
+    required this.onTap,
+    this.style,
+  });
   final String label;
   final Color color;
   final VoidCallback onTap;
@@ -189,12 +278,15 @@ class _Huge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => SizedBox(
-        width: double.infinity,
-        height: 96,
-        child: FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28))),
-          onPressed: onTap,
-          child: Text(label, style: style),
-        ),
-      );
+    width: double.infinity,
+    height: 96,
+    child: FilledButton(
+      style: FilledButton.styleFrom(
+        backgroundColor: color,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      onPressed: onTap,
+      child: Text(label, style: style),
+    ),
+  );
 }

@@ -39,18 +39,27 @@ class AudioService {
     try {
       await _tts.awaitSpeakCompletion(true);
     } catch (_) {}
-    _player.onPlayerComplete.listen((_) => _playDone?.complete());
+    _player.onPlayerComplete.listen((_) {
+      final done = _playDone;
+      if (done != null && !done.isCompleted) done.complete();
+    });
   }
 
   // ---------------------------------------------------------------- output
 
   double _rate(String speed) {
     // Platform engines use different scales; slow is ~0.8x of each platform's normal (D6).
-    final normal = kIsWeb ? 1.0 : (defaultTargetPlatform == TargetPlatform.iOS ? 0.5 : 0.5);
+    final normal = kIsWeb
+        ? 1.0
+        : (defaultTargetPlatform == TargetPlatform.iOS ? 0.5 : 0.5);
     return speed == 'slow' ? normal * 0.8 : normal;
   }
 
-  Future<void> speakDevice(String text, String locale, {String speed = 'slow'}) async {
+  Future<void> speakDevice(
+    String text,
+    String locale, {
+    String speed = 'slow',
+  }) async {
     _speaking = true;
     try {
       await _tts.setLanguage(locale);
@@ -65,47 +74,60 @@ class AudioService {
 
   Future<void> playUrl(String url) async {
     _speaking = true;
-    _playDone = Completer<void>();
+    final done = Completer<void>();
+    _playDone = done;
     try {
       await _player.play(UrlSource(AppConfig.resolve(url)));
-      await _playDone!.future.timeout(const Duration(minutes: 5));
+      await done.future.timeout(const Duration(minutes: 5));
     } catch (_) {
     } finally {
+      if (identical(_playDone, done)) _playDone = null;
       _speaking = false;
     }
   }
 
   Future<void> playFile(String path) async {
     _speaking = true;
-    _playDone = Completer<void>();
+    final done = Completer<void>();
+    _playDone = done;
     try {
       await _player.play(DeviceFileSource(path));
-      await _playDone!.future.timeout(const Duration(minutes: 10));
+      await done.future.timeout(const Duration(minutes: 10));
     } catch (_) {
     } finally {
+      if (identical(_playDone, done)) _playDone = null;
       _speaking = false;
     }
   }
 
   /// Speak a server reply: IndicF5 audio segments when available, device voice otherwise.
-  Future<void> playSegments(List<dynamic> segments, {String speed = 'slow'}) async {
+  Future<void> playSegments(
+    List<dynamic> segments, {
+    String speed = 'slow',
+  }) async {
     for (final s in segments.cast<Map<String, dynamic>>()) {
       if (s['audio_url'] != null) {
         await playUrl(s['audio_url'] as String);
       } else if (s['device_tts'] is Map) {
         final d = s['device_tts'] as Map;
-        await speakDevice(d['text'] as String, d['locale'] as String, speed: speed);
+        await speakDevice(
+          d['text'] as String,
+          d['locale'] as String,
+          speed: speed,
+        );
       }
     }
   }
 
   Future<void> stopOutput() async {
     _speaking = false;
+    final done = _playDone;
+    _playDone = null;
     try {
       await _player.stop();
       await _tts.stop();
-      _playDone?.complete();
     } catch (_) {}
+    if (done != null && !done.isCompleted) done.complete();
   }
 
   Future<void> chime() async {
@@ -116,7 +138,9 @@ class AudioService {
 
   Future<void> sosAlarm({bool loop = true}) async {
     try {
-      await _alarm.setReleaseMode(loop ? ReleaseMode.loop : ReleaseMode.release);
+      await _alarm.setReleaseMode(
+        loop ? ReleaseMode.loop : ReleaseMode.release,
+      );
       await _alarm.setVolume(1.0);
       await _alarm.play(AssetSource('sounds/sos_alert.wav'));
     } catch (_) {}
@@ -148,7 +172,9 @@ class AudioService {
     void Function(double level)? onLevel,
   }) async {
     _rec ??= AudioRecorder();
-    if (!await micPermission()) throw ApiError(-1, 'mic_denied', 'Microphone permission denied');
+    if (!await micPermission()) {
+      throw ApiError(-1, 'mic_denied', 'Microphone permission denied');
+    }
     final encoder = kIsWeb ? AudioEncoder.opus : AudioEncoder.aacLc;
     final mime = kIsWeb ? 'audio/webm' : 'audio/mp4';
     String path = '';
@@ -157,21 +183,34 @@ class AudioService {
       path = '${dir.path}/talk_${DateTime.now().millisecondsSinceEpoch}.m4a';
     }
     final started = DateTime.now();
-    await _rec!.start(RecordConfig(encoder: encoder, sampleRate: 16000, numChannels: 1, bitRate: 48000), path: path);
+    await _rec!.start(
+      RecordConfig(
+        encoder: encoder,
+        sampleRate: 16000,
+        numChannels: 1,
+        bitRate: 48000,
+      ),
+      path: path,
+    );
     final done = Completer<void>();
     var heard = false;
     DateTime? quietSince;
-    _ampSub = _rec!.onAmplitudeChanged(const Duration(milliseconds: 150)).listen((a) {
-      final db = a.current;
-      onLevel?.call(((db + 60) / 60).clamp(0.0, 1.0));
-      if (db > -38) {
-        heard = true;
-        quietSince = null;
-      } else if (heard) {
-        quietSince ??= DateTime.now();
-        if (DateTime.now().difference(quietSince!) > silence && !done.isCompleted) done.complete();
-      }
-    });
+    _ampSub = _rec!
+        .onAmplitudeChanged(const Duration(milliseconds: 150))
+        .listen((a) {
+          final db = a.current;
+          onLevel?.call(((db + 60) / 60).clamp(0.0, 1.0));
+          if (db > -38) {
+            heard = true;
+            quietSince = null;
+          } else if (heard) {
+            quietSince ??= DateTime.now();
+            if (DateTime.now().difference(quietSince!) > silence &&
+                !done.isCompleted) {
+              done.complete();
+            }
+          }
+        });
     final timer = Timer(maxDuration, () {
       if (!done.isCompleted) done.complete();
     });
@@ -184,7 +223,9 @@ class AudioService {
     final out = await _rec!.stop();
     final ms = DateTime.now().difference(started).inMilliseconds;
     if (out == null || !heard) return null;
-    final bytes = kIsWeb ? await Api.instance.fetchBytes(out) : await _readFile(out);
+    final bytes = kIsWeb
+        ? await Api.instance.fetchBytes(out)
+        : await _readFile(out);
     return Recording(bytes, mime, ms);
   }
 
@@ -198,7 +239,11 @@ class AudioService {
   Future<List<int>> _readFile(String path) async => await AudioFiles.read(path);
 
   /// Device speech recognition (used for English, and as a fallback when the server recogniser is unavailable).
-  Future<String?> listenDevice(String localeId, {Future<void>? stopSignal, void Function(String partial)? onPartial}) async {
+  Future<String?> listenDevice(
+    String localeId, {
+    Future<void>? stopSignal,
+    void Function(String partial)? onPartial,
+  }) async {
     if (!_sttReady) {
       try {
         _sttReady = await _stt.initialize();
@@ -234,7 +279,10 @@ class AudioService {
         });
       }
     };
-    final text = await done.future.timeout(const Duration(seconds: 25), onTimeout: () => last);
+    final text = await done.future.timeout(
+      const Duration(seconds: 25),
+      onTimeout: () => last,
+    );
     return (text ?? '').trim().isEmpty ? null : text!.trim();
   }
 }

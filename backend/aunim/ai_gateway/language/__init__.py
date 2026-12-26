@@ -230,7 +230,7 @@ class ScriptCheck:
 def check_script(text: str) -> ScriptCheck:
     for ch in text:
         cp = ord(ch)
-        if TAMIL_START <= cp <= TAMIL_END or cp < 0x80 or 0xA0 <= cp <= 0xBF or 0x2010 <= cp <= 0x2027 or ch in "‌‍₹×":
+        if 0x0900 <= cp <= 0x0D7F or ch in "‌‍" or cp < 0x80 or 0xA0 <= cp <= 0xBF or 0x2010 <= cp <= 0x2027 or ch in "‌‍₹×":
             continue
         name = unicodedata.name(ch, "UNKNOWN")
         return ScriptCheck(False, f"disallowed character U+{cp:04X} {name}")
@@ -242,6 +242,14 @@ def check_language(text: str, expected: str) -> ScriptCheck:
     sc = check_script(text)
     if not sc.ok:
         return sc
+    blocks = {"bn": (0x0980, 0x09FF), "gu": (0x0A80, 0x0AFF), "hi": (0x0900, 0x097F),
+              "kn": (0x0C80, 0x0CFF), "ml": (0x0D00, 0x0D7F), "mr": (0x0900, 0x097F),
+              "od": (0x0B00, 0x0B7F), "pa": (0x0A00, 0x0A7F), "ta": (0x0B80, 0x0BFF),
+              "te": (0x0C00, 0x0C7F)}
+    allowed = blocks.get(expected)
+    for ch in text:
+        if 0x0900 <= ord(ch) <= 0x0D7F and not (allowed and allowed[0] <= ord(ch) <= allowed[1]):
+            return ScriptCheck(False, "unexpected script")
     s = script_of(text)
     if expected == "ta" and s == "Latn" and thanglish_ratio(text) < 0.34 and len(words(text)) > 3:
         return ScriptCheck(False, "expected Tamil script")

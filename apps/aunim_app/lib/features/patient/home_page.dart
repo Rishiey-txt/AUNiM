@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api.dart';
 import '../../core/local_db.dart';
@@ -38,7 +37,6 @@ class _HomePageState extends ConsumerState<HomePage> {
     final key =
         '${DateFormat('yyyy-MM-dd').format(DateTime.now())}:${nowPart()}';
     if (await db.getKv('orientation_spoken') == key || !mounted) return;
-    await db.setKv('orientation_spoken', key);
     final lang = langCode(ref.read(sessionProvider).patientLocale);
     final patient = await loadPatient(db);
     final speed = (patient['speech_rate'] ?? 'slow') as String;
@@ -61,8 +59,13 @@ class _HomePageState extends ConsumerState<HomePage> {
               as String;
       final line =
           '${t.greeting(nowPart(), name)}. ${t.weekdayPart(weekdayKeys[now.weekday - 1], nowPart())}.';
-      await AudioService.instance.speakDevice(line, 'en-IN', speed: speed);
+      await AudioService.instance.speakDevice(
+        line,
+        lang == 'ta' ? 'ta-IN' : 'en-IN',
+        speed: speed,
+      );
     }
+    await db.setKv('orientation_spoken', key);
     await DeviceService.instance.record('activity.orientation_played', {});
   }
 
@@ -124,28 +127,7 @@ class _HomePageState extends ConsumerState<HomePage> {
             title: t.family,
             subtitle: quickCall?['name'] as String? ?? t.talkToFamily,
             color: AppColors.red,
-            onTap: () async {
-              if (quickCall == null) {
-                context.go('/p/family');
-                return;
-              }
-              final name = quickCall['name'] as String;
-              if (!await confirm(
-                context,
-                t.call,
-                name,
-                ok: t.call,
-                cancel: t.cancel,
-              )) {
-                return;
-              }
-              await launchUrl(
-                Uri(
-                  scheme: 'tel',
-                  path: (quickCall['phone'] as String).replaceAll(' ', ''),
-                ),
-              );
-            },
+            onTap: () => context.go('/p/family'),
           ),
         ];
         return ListView(

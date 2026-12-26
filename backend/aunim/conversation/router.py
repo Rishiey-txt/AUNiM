@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from aunim.languages import CONVERSATION_LANGUAGES
+
 from typing import Any
 
 from fastapi import BackgroundTasks, APIRouter, Depends, File, Form, Query, UploadFile
@@ -72,7 +74,7 @@ def _render(composed: fb.Composed, p: Patient, lang: str | None = None) -> dict[
     out = pipeline.TurnOutput(intent="opening", intent_source="rule", input_language=out_lang, reply_language=out_lang,
                               text=composed.get(out_lang),
                               tts_text=composed.text["ta"] if out_lang == "ta-Latn" else composed.get(out_lang),
-                              tts_language="ta" if out_lang in ("ta", "ta-Latn") else "en", reply_source="composer",
+                              tts_language="ta" if out_lang == "ta-Latn" else out_lang, reply_source="composer",
                               cited=composed.cited, uncertainty=composed.uncertainty, action=None, validator_results={},
                               latency_ms={})
     pipeline.synthesize_segments(out, p)
@@ -124,7 +126,7 @@ def _run_turn(db: Session, actor: Actor, session_id: str, inp: pipeline.TurnInpu
 class TextTurn(BaseModel):
     session_id: str
     text: str = Field(max_length=1000)
-    input_language: str | None = Field(default=None, pattern="^(ta|en|ta-Latn)$")
+    input_language: str | None = Field(default=None, pattern="^(bn|gu|hi|kn|ml|mr|od|pa|ta|te|en|ta-Latn)$")
     stt_engine: str | None = Field(default=None, max_length=32)  # e.g. "platform" when the device transcribed it
     active_occurrence_id: str | None = None
     reminder_stage: str | None = Field(default=None, pattern="^(ack|report)$")
@@ -155,7 +157,7 @@ async def audio_turn(
         res = get_stt().transcribe(data, audio.content_type or "audio/webm", language)
     except SpeechUnavailable as exc:
         raise AppError("Speech recognition is not available right now", code="stt_unavailable", status_code=503) from exc
-    inp = pipeline.TurnInput(text=res.text, input_language=language if language in ("ta", "ta-Latn") else None, stt_confidence=res.confidence,
+    inp = pipeline.TurnInput(text=res.text, input_language=language if language in CONVERSATION_LANGUAGES else None, stt_confidence=res.confidence,
                              active_occurrence_id=active_occurrence_id,
                              reminder_stage=reminder_stage if reminder_stage in ("ack", "report") else None)
     return _run_turn(db, actor, session_id, inp, {"latency": {"stt": res.latency_ms},
@@ -163,7 +165,7 @@ async def audio_turn(
 
 
 @router.get("/orientation")
-def orientation(lang: str | None = Query(default=None, pattern="^(ta|en|ta-Latn)$"), actor: Actor = Depends(current_device),
+def orientation(lang: str | None = Query(default=None, pattern="^(bn|gu|hi|kn|ml|mr|od|pa|ta|te|en|ta-Latn)$"), actor: Actor = Depends(current_device),
                 db: Session = Depends(get_db)) -> dict[str, Any]:
     p = _patient(db, actor)
     return _render(pipeline.orientation(db, p), p, lang)

@@ -59,8 +59,9 @@ HELP_REASONS: dict[str, Composed] = {
                   "கழிப்பறை செல்ல உதவி வேண்டும் என்று சொல்லட்டுமா?"),
     "pain": tri("I'm sorry you're in pain. Shall I tell your family now?", "Vali-ya? Ippove unga kudumbathukitta sollattumaa?",
                 "வலிக்கிறதா? இப்போதே குடும்பத்தினரிடம் சொல்லட்டுமா?"),
-    "company": tri("Shall I let your family know you'd like some company?", "Yaaraavadhu kooda irukkanumnu sollattumaa?",
-                   "யாராவது உடன் இருக்க வேண்டும் என்று சொல்லட்டுமா?"),
+    "company": tri("It sounds lonely. Shall I let your family know you'd like some company?",
+                   "Thaniya irukku pola. Yaaraavadhu kooda irukkanumnu sollattumaa?",
+                   "தனியாக இருப்பது போலத் தோன்றுகிறது. யாராவது உடன் இருக்க வேண்டும் என்று சொல்லட்டுமா?"),
     "other": tri("Shall I ask your family to come and help?", "Unga kudumbathukitta udhavikku vara sollattumaa?",
                  "உதவிக்கு வரும்படி குடும்பத்தினரிடம் சொல்லட்டுமா?"),
 }
@@ -262,6 +263,12 @@ def greeting(name: str | None) -> Composed:
 
 # Curated small-talk lines (no facts about the world we cannot see, no people, no health).
 TOPIC_REPLIES: dict[str, Composed] = {
+    "distress": tri("That sounds difficult. Would you like to tell me a little more?",
+                    "Adhu kashtamaa irukku pola. Konjam solla viruppamaa?",
+                    "அது கஷ்டமாக இருக்கிறது போல. கொஞ்சம் சொல்ல விருப்பமா?"),
+    "uncertain": tri("That's okay. We can take our time. Would you like to look at a photo?",
+                     "Paravaayilla. Namma nidhaanamaa pesalaam. Oru photo paarkkalaamaa?",
+                     "பரவாயில்லை. நாம் நிதானமாகப் பேசலாம். ஒரு புகைப்படம் பார்க்கலாமா?"),
     "name": tri("My name is AUNiM. I'm your companion, and I'm here to keep you company.",
                 "En peru AUNiM. Naan unga thunai, unga kooda pesa inga irukken.",
                 "என் பெயர் AUNiM. நான் உங்கள் துணை, உங்களுடன் பேச இங்கே இருக்கிறேன்."),

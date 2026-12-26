@@ -194,6 +194,17 @@ class L10nEn extends L10n {
       'I can\'t chat right now, but I can show your memories and today\'s plan.';
 
   @override
+  String get talkTryAgain =>
+      'I couldn\'t finish our chat. Tap the microphone to try again.';
+
+  @override
+  String get tryAgain => 'Try again';
+
+  @override
+  String get callUnavailable =>
+      'I couldn\'t open the phone app. Please ask someone nearby to help you call.';
+
+  @override
   String get nextReminder => 'Next reminder';
 
   @override
@@ -340,13 +351,13 @@ class L10nEn extends L10n {
   String get statusOk => 'Seen';
 
   @override
-  String get sosHold => 'Hold to call for help';
+  String get sosHold => 'Hold to request help';
 
   @override
-  String get sosTapConfirm => 'Tap again to call for help';
+  String get sosTapConfirm => 'Tap again to request help';
 
   @override
-  String get sosCalling => 'Calling for help';
+  String get sosCalling => 'Requesting help';
 
   @override
   String get sosSaved => 'Saved on this device — sending…';

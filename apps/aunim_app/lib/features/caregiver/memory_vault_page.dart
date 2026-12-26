@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -152,11 +153,11 @@ class _MemoryCard extends ConsumerWidget {
                 PopupMenuButton<String>(
                   onSelected: (v) async {
                     switch (v) {
-                      case 'translate-ta':
-                      case 'translate-en':
+                      case final target when target.startsWith('translate-'):
+                        final language = target.substring('translate-'.length);
                         final translated = await guard(context, () => Api.instance.post(
                           pp(patient, '/memories/${memory['id']}/translate'),
-                          {'target_language': v == 'translate-ta' ? 'ta-IN' : 'en-IN'}),
+                          {'target_language': '$language-IN'}),
                           success: 'Translation draft ready for review');
                         if (translated != null) ref.invalidate(apiGet(pp(patient, '/ai-drafts')));
                       case 'edit':
@@ -179,8 +180,9 @@ class _MemoryCard extends ConsumerWidget {
                     refresh();
                   },
                   itemBuilder: (_) => [
-                    const PopupMenuItem(value: 'translate-ta', child: Text('Draft Tamil translation')),
-                    const PopupMenuItem(value: 'translate-en', child: Text('Draft English translation')),
+                    for (final entry in conversationLanguages.entries)
+                      if (entry.key != 'ta-Latn')
+                        PopupMenuItem(value: 'translate-${entry.key}', child: Text('Draft ${entry.value} translation')),
                     const PopupMenuItem(value: 'edit', child: Text('Edit')),
                     if (photo != null) const PopupMenuItem(value: 'suggest', child: Text('Suggest photo description (AI draft)')),
                     PopupMenuItem(value: 'pin', child: Text(memory['pinned'] == true ? 'Unpin' : 'Pin (keep offline on device)')),

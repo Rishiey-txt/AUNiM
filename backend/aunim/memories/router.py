@@ -279,7 +279,7 @@ def reject_draft(draft_id: str, access: PatientAccess = Depends(require_patient(
 
 
 class TranslationIn(BaseModel):
-    target_language: str = Field(pattern="^(ta-IN|en-IN)$")
+    target_language: str = Field(pattern="^(bn|gu|hi|kn|ml|mr|od|pa|ta|te|en)-IN$")
 
 
 @router.post("/memories/{memory_id}/translate")

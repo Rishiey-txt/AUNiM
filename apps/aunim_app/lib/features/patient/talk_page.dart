@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -23,7 +24,12 @@ class _Bubble {
 
 /// Voice companion (reference 4, T4.10): push-to-talk, barge-in, repeat-last-answer, reminiscence mode, limited mode.
 class TalkPage extends ConsumerStatefulWidget {
-  const TalkPage({super.key, this.memoryId, this.occurrenceId, this.reminderStage});
+  const TalkPage({
+    super.key,
+    this.memoryId,
+    this.occurrenceId,
+    this.reminderStage,
+  });
   final String? memoryId; // reminiscence mode
   final String? occurrenceId; // answering an active reminder by voice
   final String? reminderStage;
@@ -37,6 +43,8 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   String? _sessionId;
   final _bubbles = <_Bubble>[];
   Completer<void>? _stop;
+  Future<void>? _starting;
+  bool _turnInProgress = false;
   bool _serverStt = false;
   bool _offline = false;
   String _speakLang = 'ta-Latn';
@@ -58,23 +66,40 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     AudioService.instance.stopOutput();
     AudioService.instance.cancelRecording();
     if (_sessionId != null) {
-      Api.instance.post('/v1/conversation/sessions/$_sessionId/end', null, true).catchError((_) => null);
+      Api.instance
+          .post('/v1/conversation/sessions/$_sessionId/end', null, true)
+          .catchError((_) => null);
     }
     super.dispose();
   }
 
-  Future<void> _start() async {
+  Future<void> _start() =>
+      _starting ??= _openSession().whenComplete(() => _starting = null);
+
+  Future<void> _openSession() async {
     final p = await loadPatient(DeviceService.instance.db);
+    if (!mounted) return;
     _speed = (p['speech_rate'] ?? 'slow') as String;
     try {
-      final status = await Api.instance.get('/v1/conversation/status', device: true) as Json;
+      final status = await Api.instance.get(
+        '/v1/conversation/status',
+        device: true,
+      ) as Json;
       _serverStt = status['stt'] == true;
-      final s = await Api.instance.post('/v1/conversation/sessions',
-          {'mode': widget.memoryId != null ? 'reminiscence' : 'free', 'memory_id': widget.memoryId}, true) as Json;
+      final s = await Api.instance.post('/v1/conversation/sessions', {
+        'mode': widget.memoryId != null ? 'reminiscence' : 'free',
+        'memory_id': widget.memoryId,
+      }, true) as Json;
       _sessionId = s['session_id'] as String;
       if (s['opening'] != null) await _speakReply(s['opening'] as Json);
     } on ApiError catch (e) {
-      if (e.isOffline) await _limitedMode();
+      if (e.isOffline) {
+        await _limitedMode();
+      } else if (mounted) {
+        setState(
+          () => _bubbles.add(_Bubble(L10n.of(context).talkTryAgain, false)),
+        );
+      }
     }
     if (mounted) setState(() {});
   }
@@ -89,70 +114,111 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       _bubbles.add(_Bubble(t.offlineSpoken, false));
     });
     await DeviceService.instance.record('activity.limited_mode', {});
-    await AudioService.instance.speakDevice(t.offlineSpoken, _speakLang == 'en' ? 'en-IN' : 'ta-IN', speed: _speed);
+    await AudioService.instance.speakDevice(
+      t.offlineSpoken,
+      _speakLang == 'en' ? 'en-IN' : 'ta-IN',
+      speed: _speed,
+    );
   }
 
   Future<void> _onTalk() async {
     if (_state == AvatarState.listening) {
-      _stop?.complete();
+      if (_stop != null && !_stop!.isCompleted) _stop!.complete();
       return;
     }
-    if (_state == AvatarState.speaking) await AudioService.instance.stopOutput(); // barge-in
-    if (_offline || _sessionId == null) {
-      setState(() => _offline = false);
-      await _start();
-      if (_offline || _sessionId == null) return;
-    }
-    if (!await AudioService.instance.micPermission()) {
-      if (mounted) toast(context, L10n.of(context).micPermission, error: true);
-      return;
-    }
-    setState(() => _state = AvatarState.listening);
-    _stop = Completer<void>();
+    if (_turnInProgress) return;
+    _turnInProgress = true;
     try {
-      Json? res;
-      if (_speakLang != 'en' && _serverStt) {
-        final rec = await AudioService.instance.record(stopSignal: _stop!.future);
-        if (rec == null) {
-          setState(() => _state = AvatarState.idle);
-          if (mounted) toast(context, L10n.of(context).tapAndSpeak);
-          return;
-        }
-        setState(() => _state = AvatarState.thinking);
-        res = await Api.instance.audioTurn(_sessionId!, rec.bytes, rec.mime,
-            language: _speakLang, occurrenceId: widget.occurrenceId, stage: _reminderStage);
-      } else {
-        // Device recogniser: English, and Tamil/Thanglish when the server recogniser is not running.
-        final locale = _speakLang == 'ta' ? 'ta_IN' : 'en_IN';
-        final text = await AudioService.instance.listenDevice(locale, stopSignal: _stop!.future);
-        if (text == null) {
-          setState(() => _state = AvatarState.idle);
-          if (mounted) toast(context, L10n.of(context).tapAndSpeak);
-          return;
-        }
-        setState(() => _state = AvatarState.thinking);
-        res = await Api.instance.post('/v1/conversation/turns', {
-          'session_id': _sessionId,
-          'text': text,
-          'input_language': _speakLang == 'en' ? 'en' : (_speakLang == 'ta' ? 'ta' : null),
-          'stt_engine': 'platform',
-          'active_occurrence_id': widget.occurrenceId,
-          'reminder_stage': _reminderStage,
-        }, true) as Json;
+      if (_state == AvatarState.speaking) {
+        await AudioService.instance.stopOutput(); // barge-in
       }
-      final transcript = (res['transcript'] ?? '') as String;
-      if (transcript.isNotEmpty) setState(() => _bubbles.add(_Bubble(transcript, true)));
-      await _speakReply(res['reply'] as Json);
-      _reminderStage = res['next_reminder_stage'] as String? ?? _reminderStage;
-      await _handleAction(res['action_request'] as Json?, res['suggested_memory_id'] as String?);
-    } on ApiError catch (e) {
-      if (e.isOffline) {
-        await _limitedMode();
-      } else if (mounted) {
-        toast(context, e.message, error: true);
+      if (_offline || _sessionId == null) {
+        if (mounted) setState(() => _offline = false);
+        await _start();
+        if (_offline || _sessionId == null) return;
+      }
+      if (!await AudioService.instance.micPermission()) {
+        if (mounted) {
+          toast(context, L10n.of(context).micPermission, error: true);
+        }
+        return;
+      }
+      if (!mounted) return;
+      setState(() => _state = AvatarState.listening);
+      _stop = Completer<void>();
+      try {
+        Json? res;
+        if (_speakLang != 'en' && _serverStt) {
+          final rec = await AudioService.instance.record(
+            stopSignal: _stop!.future,
+          );
+          if (!mounted) return;
+          if (rec == null) {
+            setState(() => _state = AvatarState.idle);
+            if (mounted) toast(context, L10n.of(context).tapAndSpeak);
+            return;
+          }
+          setState(() => _state = AvatarState.thinking);
+          res = await Api.instance.audioTurn(
+            _sessionId!,
+            rec.bytes,
+            rec.mime,
+            language: _speakLang,
+            occurrenceId: widget.occurrenceId,
+            stage: _reminderStage,
+          );
+        } else {
+          // Device recogniser: English, and Tamil/Thanglish when the server recogniser is not running.
+          final locale = _speakLang == 'ta-Latn' ? 'en_IN' : '${_speakLang}_IN';
+          final text = await AudioService.instance.listenDevice(
+            locale,
+            stopSignal: _stop!.future,
+          );
+          if (!mounted) return;
+          if (text == null) {
+            setState(() => _state = AvatarState.idle);
+            if (mounted) toast(context, L10n.of(context).tapAndSpeak);
+            return;
+          }
+          setState(() => _state = AvatarState.thinking);
+          res = await Api.instance.post('/v1/conversation/turns', {
+            'session_id': _sessionId,
+            'text': text,
+            'input_language': _speakLang == 'ta-Latn' ? null : _speakLang,
+            'stt_engine': 'platform',
+            'active_occurrence_id': widget.occurrenceId,
+            'reminder_stage': _reminderStage,
+          }, true) as Json;
+        }
+        final transcript = (res['transcript'] ?? '') as String;
+        if (!mounted) return;
+        if (transcript.isNotEmpty) {
+          setState(() => _bubbles.add(_Bubble(transcript, true)));
+        }
+        await _speakReply(res['reply'] as Json);
+        _reminderStage =
+            res['next_reminder_stage'] as String? ?? _reminderStage;
+        await _handleAction(
+          res['action_request'] as Json?,
+          res['suggested_memory_id'] as String?,
+        );
+      } on ApiError catch (e) {
+        if (e.isOffline) {
+          await _limitedMode();
+        } else if (mounted) {
+          setState(
+            () => _bubbles.add(_Bubble(L10n.of(context).talkTryAgain, false)),
+          );
+          _scrollDown();
+        }
+      } finally {
+        if (mounted && _state != AvatarState.offline) {
+          setState(() => _state = AvatarState.idle);
+        }
       }
     } finally {
-      if (mounted && _state != AvatarState.offline) setState(() => _state = AvatarState.idle);
+      _stop = null;
+      _turnInProgress = false;
     }
   }
 
@@ -163,14 +229,22 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       _state = AvatarState.speaking;
     });
     _scrollDown();
-    _lastSegments = reply['segments'] as List;
+    _lastSegments = reply['segments'] as List? ?? [];
     await AudioService.instance.playSegments(_lastSegments!, speed: _speed);
-    if (mounted && _state == AvatarState.speaking) setState(() => _state = AvatarState.idle);
+    if (mounted && _state == AvatarState.speaking) {
+      setState(() => _state = AvatarState.idle);
+    }
   }
 
   void _scrollDown() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (_scroll.hasClients) _scroll.animateTo(_scroll.position.maxScrollExtent, duration: const Duration(milliseconds: 300), curve: Curves.easeOut);
-      });
+    if (_scroll.hasClients) {
+      _scroll.animateTo(
+        _scroll.position.maxScrollExtent,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
+    }
+  });
 
   /// Execute only allow-listed actions that the server validated (D2.4.5). SOS is never sent silently.
   Future<void> _handleAction(Json? action, String? memoryId) async {
@@ -191,7 +265,9 @@ class _TalkPageState extends ConsumerState<TalkPage> {
         await ds.report(args['occurrence_id'] as String, args['taken'] == true);
         if (mounted) context.pop();
       case 'notify_caregiver_request':
-        if (args['status'] == 'sent' && mounted) toast(context, L10n.of(context).requestSent);
+        if (args['status'] == 'sent' && mounted) {
+          toast(context, L10n.of(context).requestSent);
+        }
     }
   }
 
@@ -209,89 +285,162 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     final short = MediaQuery.sizeOf(context).height < 720;
     return Scaffold(
       body: SafeArea(
-        child: Column(children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
-            child: Row(children: [
-              IconButton(
-                iconSize: 34,
-                constraints: const BoxConstraints(minWidth: PatientTokens.touchMin, minHeight: PatientTokens.touchMin),
-                onPressed: () => context.canPop() ? context.pop() : context.go('/p/home'),
-                icon: const Icon(Icons.arrow_back_rounded),
-              ),
-              const Spacer(),
-              if (_lastSegments != null)
-                LiquidGlassButton(
-                  onPressed: () => AudioService.instance.playSegments(_lastSegments!, speed: _speed),
-                  icon: Icons.replay_rounded,
-                  label: t.sayAgain,
-                ),
-            ]),
-          ),
-          Expanded(
-            child: MaxWidth(
-              max: 760,
-              child: ListView(controller: _scroll, padding: const EdgeInsets.all(16), children: [
-                if (!(short && _offline)) ...[
-                  Center(child: CompanionAvatar(state: _state, size: short ? 96 : (context.width < 400 ? 140 : 180))),
-                  Center(child: Text(label, style: context.text.titleLarge?.copyWith(color: context.inkSoft), textAlign: TextAlign.center)),
-                ],
-                const SizedBox(height: 16),
-                for (final b in _bubbles.length > 6 ? _bubbles.sublist(_bubbles.length - 6) : _bubbles)
-                  Align(
-                    alignment: b.mine ? Alignment.centerRight : Alignment.centerLeft,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(vertical: 6),
-                      padding: const EdgeInsets.all(16),
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      decoration: BoxDecoration(
-                        color: b.mine ? AppColors.peach : context.cardColor,
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(color: context.line),
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    iconSize: 34,
+                    constraints: const BoxConstraints(
+                      minWidth: PatientTokens.touchMin,
+                      minHeight: PatientTokens.touchMin,
+                    ),
+                    onPressed: () => context.canPop()
+                        ? context.pop()
+                        : context.go('/p/home'),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                  if (widget.memoryId != null || widget.occurrenceId != null)
+                    const PatientSosShortcut(),
+                  const Spacer(),
+                  if (_lastSegments != null)
+                    LiquidGlassButton(
+                      onPressed: () => AudioService.instance.playSegments(
+                        _lastSegments!,
+                        speed: _speed,
                       ),
-                      child: Text(b.text, style: context.text.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.w600, color: b.mine ? const Color(0xFF392519) : null)),
+                      icon: Icons.replay_rounded,
+                      label: t.sayAgain,
+                    ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: MaxWidth(
+                max: 760,
+                child: ListView(
+                  controller: _scroll,
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    if (!(short && _offline)) ...[
+                      Center(
+                        child: CompanionAvatar(
+                          state: _state,
+                          size: short ? 96 : (context.width < 400 ? 140 : 180),
+                        ),
+                      ),
+                      Center(
+                        child: Text(
+                          label,
+                          style: context.text.titleLarge?.copyWith(
+                            color: context.inkSoft,
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 16),
+                    for (final b
+                        in _bubbles.length > 6
+                            ? _bubbles.sublist(_bubbles.length - 6)
+                            : _bubbles)
+                      Align(
+                        alignment: b.mine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 6),
+                          padding: const EdgeInsets.all(16),
+                          constraints: const BoxConstraints(maxWidth: 560),
+                          decoration: BoxDecoration(
+                            color: b.mine ? AppColors.peach : context.cardColor,
+                            borderRadius: BorderRadius.circular(22),
+                            border: Border.all(color: context.line),
+                          ),
+                          child: Text(
+                            b.text,
+                            style: context.text.headlineSmall?.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: b.mine ? const Color(0xFF392519) : null,
+                            ),
+                          ),
+                        ),
+                      ),
+                    if (_offline) ...[
+                      const SizedBox(height: 12),
+                      Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          LiquidGlassButton(
+                            onPressed: () => context.go('/p/memories'),
+                            icon: Icons.photo_library,
+                            label: t.navMemories,
+                          ),
+                          LiquidGlassButton(
+                            onPressed: () => context.go('/p/today'),
+                            icon: Icons.today,
+                            label: t.navToday,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+              child: Column(
+                children: [
+                  Semantics(
+                    button: true,
+                    label: _state == AvatarState.listening
+                        ? t.tapToStop
+                        : t.talkToAunim,
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 220),
+                      child: LiquidGlassIconButton(
+                        key: ValueKey(_state == AvatarState.listening),
+                        onPressed: _onTalk,
+                        label: _state == AvatarState.listening
+                            ? t.tapToStop
+                            : t.talkToAunim,
+                        tint: _state == AvatarState.listening
+                            ? AppColors.red
+                            : AppColors.orange,
+                        icon: _state == AvatarState.listening
+                            ? Icons.stop_rounded
+                            : Icons.mic_rounded,
+                      ),
                     ),
                   ),
-                if (_offline) ...[
                   const SizedBox(height: 12),
-                  Wrap(alignment: WrapAlignment.center, spacing: 12, runSpacing: 12, children: [
-                    LiquidGlassButton(onPressed: () => context.go('/p/memories'), icon: Icons.photo_library, label: t.navMemories),
-                    LiquidGlassButton(onPressed: () => context.go('/p/today'), icon: Icons.today, label: t.navToday),
-                  ]),
+                  if (!_offline)
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      spacing: 10,
+                      children: [
+                        for (final (code, name) in conversationLanguages.entries.map((e) => (e.key, e.value)))
+                          ChoiceChip(
+                            label: Text(
+                              name,
+                              style: const TextStyle(fontSize: 18),
+                            ),
+                            selected: _speakLang == code,
+                            onSelected: (_) =>
+                                setState(() => _speakLang = code),
+                          ),
+                      ],
+                    ),
                 ],
-              ]),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            child: Column(children: [
-              Semantics(
-                button: true,
-                label: t.talkToAunim,
-                child: AnimatedSwitcher(
-                  duration: const Duration(milliseconds: 220),
-                  child: LiquidGlassIconButton(
-                    key: ValueKey(_state == AvatarState.listening),
-                    onPressed: _onTalk,
-                    label: t.talkToAunim,
-                    tint: _state == AvatarState.listening ? AppColors.red : AppColors.orange,
-                    icon: _state == AvatarState.listening ? Icons.stop_rounded : Icons.mic_rounded,
-                  ),
-                ),
               ),
-              const SizedBox(height: 12),
-              if (!_offline) Wrap(alignment: WrapAlignment.center, spacing: 10, children: [
-                for (final (code, name) in [('ta', 'தமிழ்'), ('en', 'English'), ('ta-Latn', 'Thanglish')])
-                  ChoiceChip(
-                    label: Text(name, style: const TextStyle(fontSize: 18)),
-                    selected: _speakLang == code,
-                    onSelected: (_) => setState(() => _speakLang = code),
-                  ),
-              ]),
-            ]),
-          ),
-        ]),
+            ),
+          ],
+        ),
       ),
     );
   }

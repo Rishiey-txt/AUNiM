@@ -1,0 +1,22 @@
+services:
+  - type: web
+    name: aunim-demo
+    runtime: python
+    plan: free
+    rootDir: backend
+    buildCommand: pip install .
+    startCommand: uvicorn aunim.main:app --host 0.0.0.0 --port $PORT --proxy-headers
+    healthCheckPath: /healthz
+    envVars:
+      - key: AUNIM_ENV
+        value: production
+      - key: AUNIM_DATABASE_URL
+        value: sqlite:////tmp/aunim/aunim.db
+      - key: AUNIM_MEDIA_DIR
+        value: /tmp/aunim/media
+      - key: AUNIM_SECRET_KEY
+        generateValue: true
+      - key: AUNIM_SARVAM_API_KEY
+        sync: false
+      - key: AUNIM_PUBLIC_BASE_URL
+        sync: false

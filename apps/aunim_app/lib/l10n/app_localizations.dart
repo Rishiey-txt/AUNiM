@@ -392,6 +392,24 @@ abstract class L10n {
   /// **'I can\'t chat right now, but I can show your memories and today\'s plan.'**
   String get offlineSpoken;
 
+  /// No description provided for @talkTryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn\'t finish our chat. Tap the microphone to try again.'**
+  String get talkTryAgain;
+
+  /// No description provided for @tryAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get tryAgain;
+
+  /// No description provided for @callUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'I couldn\'t open the phone app. Please ask someone nearby to help you call.'**
+  String get callUnavailable;
+
   /// No description provided for @nextReminder.
   ///
   /// In en, this message translates to:
@@ -653,19 +671,19 @@ abstract class L10n {
   /// No description provided for @sosHold.
   ///
   /// In en, this message translates to:
-  /// **'Hold to call for help'**
+  /// **'Hold to request help'**
   String get sosHold;
 
   /// No description provided for @sosTapConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Tap again to call for help'**
+  /// **'Tap again to request help'**
   String get sosTapConfirm;
 
   /// No description provided for @sosCalling.
   ///
   /// In en, this message translates to:
-  /// **'Calling for help'**
+  /// **'Requesting help'**
   String get sosCalling;
 
   /// No description provided for @sosSaved.

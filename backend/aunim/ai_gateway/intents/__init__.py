@@ -76,6 +76,12 @@ def is_explicit_memory(text: str) -> bool:
 
 # Common small-talk topics answered from curated lines (fallbacks.TOPIC_REPLIES), never from the model's imagination.
 SMALLTALK_TOPICS: dict[str, tuple[str, ...]] = {
+    "distress": ("sad", "upset", "worried", "afraid", "scared", "confused", "miss my", "miss him", "miss her",
+                 "kavalai", "bayama", "kashtama", "romba sogam",
+                 "கவலை", "பயமா", "சோகமா", "சோகமாக", "கஷ்டமா"),
+    "uncertain": ("i don't know", "i dont know", "i can't remember", "i cant remember", "not sure",
+                  "theriyala", "theriyadhu", "nyabagam illa", "gnabagam illa", "தெரியல", "தெரியாது",
+                  "ஞாபகம் இல்லை"),
     "name": ("your name", "un peru", "unga peru", "unoda peru", "unnoda peru", "உன் பெயர்", "உங்க பெயர்", "உன் பேரு",
              "உங்க பேரு", "உங்கள் பெயர்"),
     "weather": ("weather", "hot", "heat", "rain", "raining", "cold", "sunny", "veyil", "veyyil", "mazhai", "kulir", "kuliru",
@@ -137,6 +143,11 @@ def classify_rules(text: str, *, has_active_reminder: bool, family_mentioned: bo
         return IntentResult("medication_question", "rule")
     if _has(text, MEAL_PAST):
         return IntentResult("meal_question", "rule")
+    # A feeling or a hesitant answer needs acknowledgment before any family-name lookup.
+    # Keep explicit help, medical and reminder requests above this branch.
+    if topic := smalltalk_topic(text):
+        if topic in ("distress", "uncertain"):
+            return IntentResult("smalltalk", "rule", f"topic:{topic}")
     if _has(text, MEMORY) or (memory_hits and not family_mentioned):
         return IntentResult("memory_request", "rule")
     if family_mentioned or _has(text, RELATION_WORDS) or _has(text, WHO_IS):

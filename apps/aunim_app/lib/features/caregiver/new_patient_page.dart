@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -76,7 +77,7 @@ class _NewPatientPageState extends ConsumerState<NewPatientPage> {
             Text('Language', style: Theme.of(context).textTheme.labelMedium),
             const SizedBox(height: 6),
             Wrap(spacing: 8, children: [
-              for (final l in ['mirror', 'ta', 'ta-Latn', 'en'])
+              for (final l in ['mirror', ...conversationLanguages.keys])
                 ChoiceChip(label: Text(l == 'mirror' ? 'Same as they speak' : langLabel(l)), selected: _lang == l,
                     onSelected: (_) => setState(() => _lang = l)),
             ]),

@@ -29,7 +29,9 @@ from aunim.patients.models import CaregiverInvite, CaregiverPatientLink, Patient
 
 router = APIRouter(tags=["patients"])
 
-LANGS = {"ta", "en", "ta-Latn", "mirror"}
+from aunim.languages import CONVERSATION_LANGUAGES
+
+LANGS = CONVERSATION_LANGUAGES | {"mirror"}
 DEFAULT_SOS_POLICY = {"escalate_after_min": 2, "max_escalations": 3, "confirm_mode": "hold", "hold_ms": 1500,
                       "location_enabled": False}
 
@@ -65,7 +67,7 @@ class PatientIn(BaseModel):
     @classmethod
     def _lang(cls, v: str) -> str:
         if v not in LANGS:
-            raise ValueError("reply_language must be ta, en, ta-Latn or mirror")
+            raise ValueError("Unsupported reply language")
         return v
 
 
@@ -94,7 +96,7 @@ class PatientPatch(BaseModel):
     @classmethod
     def _lang(cls, v: str | None) -> str | None:
         if v is not None and v not in LANGS:
-            raise ValueError("reply_language must be ta, en, ta-Latn or mirror")
+            raise ValueError("Unsupported reply language")
         return v
 
 

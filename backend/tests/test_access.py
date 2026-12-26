@@ -135,6 +135,31 @@ def test_generic_story_request_is_smalltalk_not_missing_memory(client: TestClien
     assert t["intent"] == "memory_request", t
 
 
+def test_short_emotional_turns_get_supportive_replies_without_invented_family_facts(
+    client: TestClient, setup: dict[str, Any], monkeypatch: Any,
+) -> None:
+    from aunim.ai_gateway import pipeline
+
+    monkeypatch.setattr(pipeline, "_llm_ok", lambda: False)
+    sid = client.post("/v1/conversation/sessions", json={"mode": "free"}, headers=setup["d"]).json()["session_id"]
+    for utterance, language, expected in [
+        ("I miss my son", "en", "Would you like to tell me a little more?"),
+        ("Enakku nyabagam illa", "ta-Latn", "Namma nidhaanamaa pesalaam"),
+        ("எனக்குக் கவலையாக இருக்கிறது", "ta", "கொஞ்சம் சொல்ல விருப்பமா"),
+    ]:
+        response = client.post("/v1/conversation/turns", headers=setup["d"],
+                               json={"session_id": sid, "text": utterance, "input_language": language})
+        assert response.status_code == 200, response.text
+        turn = response.json()
+        assert turn["intent"] == "smalltalk", turn
+        assert expected in turn["reply"]["text"]
+        assert "Karthik" not in turn["reply"]["text"]
+
+    urgent = client.post("/v1/conversation/turns", headers=setup["d"],
+                         json={"session_id": sid, "text": "I fell, help me", "input_language": "en"}).json()
+    assert urgent["intent"] == "sos" and urgent["action_request"]["name"] == "start_sos_confirmation"
+
+
 def test_reminder_voice_flow(client: TestClient, setup: dict[str, Any], clock: Any) -> None:
     client.post(f"/v1/patients/{setup['pid']}/medications", headers=setup["h"], json={
         "name": "BP", "dosage_text": "1 tablet", "repeat": {"times": ["09:40"]}})

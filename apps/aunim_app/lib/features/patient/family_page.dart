@@ -77,12 +77,29 @@ class PatientFamilyPage extends StatelessWidget {
                               PatientTokens.touchMin,
                             ),
                           ),
-                          onPressed: () => launchUrl(
-                            Uri(
-                              scheme: 'tel',
-                              path: (f['phone'] as String).replaceAll(' ', ''),
-                            ),
-                          ),
+                          onPressed: () async {
+                            if (!await confirm(
+                              context,
+                              t.call,
+                              f['name'] as String,
+                              ok: t.call,
+                              cancel: t.cancel,
+                            )) {
+                              return;
+                            }
+                            final opened = await launchUrl(
+                              Uri(
+                                scheme: 'tel',
+                                path: (f['phone'] as String).replaceAll(
+                                  ' ',
+                                  '',
+                                ),
+                              ),
+                            );
+                            if (!opened && context.mounted) {
+                              toast(context, t.callUnavailable, error: true);
+                            }
+                          },
                           icon: const Icon(Icons.call_rounded, size: 28),
                           label: Text(t.call),
                         ),

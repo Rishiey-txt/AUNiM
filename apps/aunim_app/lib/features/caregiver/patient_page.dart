@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -125,7 +126,7 @@ class _PatientPageState extends ConsumerState<PatientPage> {
           Text('AUNiM replies in', style: context.text.labelMedium),
           const SizedBox(height: 6),
           Wrap(spacing: 8, children: [
-            for (final l in ['mirror', 'ta', 'ta-Latn', 'en'])
+            for (final l in ['mirror', ...conversationLanguages.keys])
               ChoiceChip(
                 label: Text(l == 'mirror' ? 'Same as they speak' : langLabel(l)),
                 selected: p['reply_language'] == l,

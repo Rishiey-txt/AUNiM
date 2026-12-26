@@ -197,6 +197,17 @@ class L10nTa extends L10n {
       'இப்போது பேச முடியவில்லை, ஆனால் உங்கள் நினைவுகளையும் இன்றைய திட்டத்தையும் காட்ட முடியும்.';
 
   @override
+  String get talkTryAgain =>
+      'நம்மால் இப்போது பேசி முடிக்க முடியவில்லை. மீண்டும் முயற்சிக்க மைக்ரோஃபோனைத் தொடுங்கள்.';
+
+  @override
+  String get tryAgain => 'மீண்டும் முயற்சிக்கவும்';
+
+  @override
+  String get callUnavailable =>
+      'தொலைபேசி செயலியைத் திறக்க முடியவில்லை. அழைக்க அருகில் உள்ளவரிடம் உதவி கேளுங்கள்.';
+
+  @override
   String get nextReminder => 'அடுத்த நினைவூட்டல்';
 
   @override
@@ -350,7 +361,7 @@ class L10nTa extends L10n {
   String get sosTapConfirm => 'உதவிக்கு மீண்டும் தொடுங்கள்';
 
   @override
-  String get sosCalling => 'உதவிக்கு அழைக்கிறேன்';
+  String get sosCalling => 'உதவி கேட்கிறேன்';
 
   @override
   String get sosSaved => 'இந்த சாதனத்தில் சேமித்தது — அனுப்புகிறேன்…';
@@ -558,6 +569,17 @@ class L10nTaLatn extends L10nTa {
       'Ippo pesa mudiyala, aanaa unga nyabagangalaiyum innaikku plan-aiyum kaatta mudiyum.';
 
   @override
+  String get talkTryAgain =>
+      'Ippo namma pesa mudiyala. Thirumba muyarchi panna microphone-a thodunga.';
+
+  @override
+  String get tryAgain => 'Thirumba muyarchikkavum';
+
+  @override
+  String get callUnavailable =>
+      'Phone app-a thirakka mudiyala. Call panna pakkathula irukkuravangakitta udhavi kelunga.';
+
+  @override
   String get nextReminder => 'Adutha reminder';
 
   @override
@@ -711,7 +733,7 @@ class L10nTaLatn extends L10nTa {
   String get sosTapConfirm => 'Udhavikku thirumba thodunga';
 
   @override
-  String get sosCalling => 'Udhavikku koopidaren';
+  String get sosCalling => 'Udhavi ketkiren';
 
   @override
   String get sosSaved => 'Indha device-la save aachu — anuppuren…';

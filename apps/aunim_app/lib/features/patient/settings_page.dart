@@ -1,3 +1,4 @@
+import '../../core/conversation_languages.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -115,7 +116,7 @@ class _PatientSettingsPageState extends ConsumerState<PatientSettingsPage> {
                 ),
             ])),
             tile(Icons.translate_rounded, t.language, Wrap(spacing: 8, children: [
-              for (final (c, n) in [('ta', 'தமிழ்'), ('en', 'English'), ('ta-Latn', 'Thanglish')])
+              for (final (c, n) in conversationLanguages.entries.map((e) => (e.key, e.value)))
                 ChoiceChip(label: Text(n), selected: lang == c, onSelected: (_) => ref.read(sessionProvider.notifier).setPatientPrefs(lang: c)),
             ])),
             tile(Icons.text_fields_rounded, t.textSize, Wrap(spacing: 8, children: [
