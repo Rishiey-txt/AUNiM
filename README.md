@@ -3,9 +3,9 @@
 AUNiM is a voice companion and daily-care app for people living with dementia: one Flutter app (Android, iOS, web,
 macOS, Windows, Linux) with a **patient mode** and a **caregiver mode**, backed by FastAPI. Spec: [context.md](context.md).
 
-Built for Sarvam AI's [Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) — closest fit is the
+Built for Sarvam AI's [Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon) in the
 **Call Family More** resolution track (the app's whole purpose is keeping a patient with dementia in daily, spoken
-contact with their family), with the companion itself usable under **Open Initiative** too.
+contact with their family).
 
 ## Built with Sarvam
 
