@@ -43,3 +43,7 @@ ignore_missing_imports = true
 [[tool.mypy.overrides]]
 module = ["aunim.scheduling.reducer", "aunim.scheduling.generator"]
 strict = true
+
+[tool.setuptools.packages.find]
+include = ["aunim*"]
+exclude = ["tests*", "alembic*"]
