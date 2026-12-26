@@ -111,7 +111,7 @@ class _PatientSettingsPageState extends ConsumerState<PatientSettingsPage> {
               for (final (c, n) in [('ta', 'தமிழ்'), ('en', 'English')])
                 ChoiceChip(
                   label: Text(n),
-                  selected: s.uiLocale?.languageCode == c,
+                  selected: s.uiLocale.languageCode == c,
                   onSelected: (_) => ref.read(sessionProvider.notifier).setUiLocale(Locale(c)),
                 ),
             ])),

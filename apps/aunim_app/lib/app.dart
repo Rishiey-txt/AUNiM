@@ -13,7 +13,6 @@ import 'features/auth/login_page.dart';
 import 'features/caregiver/shell.dart';
 import 'features/onboarding/connect_page.dart';
 import 'features/onboarding/landing_page.dart';
-import 'features/onboarding/launch_language_page.dart';
 import 'features/onboarding/role_page.dart';
 import 'features/patient/memory_view_page.dart';
 import 'features/patient/pairing_page.dart';
@@ -47,11 +46,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         return state.matchedLocation == '/splash' ? null : '/splash';
       }
       final loc = state.matchedLocation;
-      if (s.uiLocale == null) return loc == '/lang' ? null : '/lang';
       if (s.aiConfiguredKnown && !s.aiConfigured) {
         return loc == '/connect' ? null : '/connect';
       }
-      const open = {'/', '/role', '/login', '/pair', '/lang', '/connect'};
+      const open = {'/', '/role', '/login', '/pair', '/connect'};
       switch (s.mode) {
         case AppMode.none:
           return open.contains(loc) ? null : '/';
@@ -63,7 +61,6 @@ final routerProvider = Provider<GoRouter>((ref) {
     },
     routes: [
       GoRoute(path: '/splash', builder: (_, _) => const _Splash()),
-      GoRoute(path: '/lang', builder: (_, _) => const LaunchLanguagePage()),
       GoRoute(path: '/connect', builder: (_, _) => const ConnectPage()),
       GoRoute(path: '/', builder: (_, _) => const LandingPage()),
       GoRoute(path: '/role', builder: (_, _) => const RolePage()),
@@ -218,7 +215,7 @@ class _AunimAppState extends ConsumerState<AunimApp>
       ),
       themeMode: patient ? s.themeMode : s.caregiverThemeMode,
       // Screen text follows the launch-screen Tamil/English choice; ta-Latn (Thanglish) stays voice-only.
-      locale: s.uiLocale ?? const Locale('en'),
+      locale: s.uiLocale,
       supportedLocales: L10n.supportedLocales,
       localizationsDelegates: const [
         L10n.delegate,

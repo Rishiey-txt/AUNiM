@@ -210,7 +210,7 @@ class CaregiverSettingsPage extends ConsumerWidget {
                           selected:
                               ref.watch(
                                 sessionProvider.select(
-                                  (s) => s.uiLocale?.languageCode,
+                                  (s) => s.uiLocale.languageCode,
                                 ),
                               ) ==
                               c,

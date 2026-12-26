@@ -18,7 +18,7 @@ class SessionState {
     this.devicePatientId,
     this.devicePatientName,
     this.patientLocale = const Locale('ta', 'Latn'),
-    this.uiLocale,
+    this.uiLocale = const Locale('en'),
     this.aiConfigured = false,
     this.aiConfiguredKnown = false,
     this.textScale = 1.0,
@@ -34,8 +34,7 @@ class SessionState {
   final String? devicePatientId; // paired device's patient
   final String? devicePatientName;
   final Locale patientLocale;
-  final Locale?
-  uiLocale; // null until the launch screen's Tamil/English choice is made
+  final Locale uiLocale; // Interface language, configurable in settings.
   final bool aiConfigured; // whether the app has a working Sarvam API key, set from the connect screen
   final bool aiConfiguredKnown;
   final double textScale;
@@ -116,7 +115,7 @@ class SessionController extends Notifier<SessionState> {
       devicePatientId: prefs.getString('device_patient'),
       devicePatientName: prefs.getString('device_patient_name'),
       patientLocale: localeFor(prefs.getString('patient_lang') ?? 'ta-Latn'),
-      uiLocale: uiLangCode == null ? null : Locale(uiLangCode),
+      uiLocale: Locale(uiLangCode ?? 'en'),
       aiConfigured: aiConfigured,
       aiConfiguredKnown: aiConfigured,
       textScale: prefs.getDouble('patient_text_scale') ?? 1.0,
