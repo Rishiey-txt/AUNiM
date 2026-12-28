@@ -551,7 +551,20 @@ def synthesize_segments(out: TurnOutput, patient: Patient) -> list[dict[str, Any
                 else:
                     segs.append({"lang": "en", "text": t, "device_tts": {"locale": "en-IN", "text": t}})
     else:
-        segs = [{"lang": out.reply_language, "text": out.text, "device_tts": {"locale": "en-IN", "text": out.tts_text}}]
+        # English and Latin-script Thanglish also need an audible reply on devices
+        # without an installed system TTS voice. Prefer Bulbul when available.
+        segs = [{"lang": out.reply_language, "text": out.text,
+                 "device_tts": {"locale": "en-IN", "text": out.tts_text}}]
+        tts = get_tts()
+        if tts.healthy():
+            job = _tts_pool.submit(tts.synthesize, out.tts_text, rate=patient.speech_rate, language="en-IN")
+            done, _ = wait([job], timeout=min(5.0, get_settings().tts_budget_seconds))
+            if done and job.exception() is None:
+                segs = [{"lang": out.reply_language, "text": out.text,
+                         "audio_url": sign_path(f"/v1/conversation/tts/{job.result()}", 3600),
+                         "engine": "bulbul:v4-flash"}]
+            else:
+                out.latency_ms["tts_fallback"] = 1
     out.latency_ms["tts"] = int((time.perf_counter() - ts) * 1000)
     out.segments = segs
     return segs

@@ -1,4 +1,5 @@
 import '../../core/conversation_languages.dart';
+
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -132,7 +133,9 @@ class _TalkPageState extends ConsumerState<TalkPage> {
             for (final entry in conversationLanguages.entries)
               ListTile(
                 title: Text(entry.value),
-                trailing: entry.key == _speakLang ? const Icon(Icons.check) : null,
+                trailing: entry.key == _speakLang
+                    ? const Icon(Icons.check)
+                    : null,
                 onTap: () => Navigator.pop(sheet, entry.key),
               ),
           ],
@@ -155,11 +158,19 @@ class _TalkPageState extends ConsumerState<TalkPage> {
           autofocus: true,
           maxLines: 3,
           maxLength: 1000,
-          decoration: InputDecoration(hintText: tamil ? 'உங்கள் செய்தி' : 'Your message'),
+          decoration: InputDecoration(
+            hintText: tamil ? 'உங்கள் செய்தி' : 'Your message',
+          ),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: Text(tamil ? 'ரத்து' : 'Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, draft.trim()), child: Text(tamil ? 'அனுப்பு' : 'Send')),
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(tamil ? 'ரத்து' : 'Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, draft.trim()),
+            child: Text(tamil ? 'அனுப்பு' : 'Send'),
+          ),
         ],
       ),
     );
@@ -185,10 +196,15 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       if (!mounted) return;
       await _speakReply(res['reply'] as Json);
       _reminderStage = res['next_reminder_stage'] as String? ?? _reminderStage;
-      await _handleAction(res['action_request'] as Json?, res['suggested_memory_id'] as String?);
+      await _handleAction(
+        res['action_request'] as Json?,
+        res['suggested_memory_id'] as String?,
+      );
     } on ApiError {
       if (mounted) {
-        setState(() => _bubbles.add(_Bubble(L10n.of(context).talkTryAgain, false)));
+        setState(
+          () => _bubbles.add(_Bubble(L10n.of(context).talkTryAgain, false)),
+        );
         _scrollDown();
       }
     } finally {
@@ -224,7 +240,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       _stop = Completer<void>();
       try {
         Json? res;
-        if (_speakLang != 'en' && _serverStt) {
+        if (_serverStt) {
           final rec = await AudioService.instance.record(
             stopSignal: _stop!.future,
           );
@@ -306,7 +322,19 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     });
     _scrollDown();
     _lastSegments = reply['segments'] as List? ?? [];
-    await AudioService.instance.playSegments(_lastSegments!, speed: _speed);
+    final played = await AudioService.instance.playSegments(
+      _lastSegments!,
+      speed: _speed,
+      fallbackText: reply['text'] as String?,
+      fallbackLocale: _speakLang == 'ta-Latn' ? 'en-IN' : '$_speakLang-IN',
+    );
+    if (mounted && !played && _state == AvatarState.speaking) {
+      toast(
+        context,
+        'Voice playback is unavailable. Check the device text-to-speech settings.',
+        error: true,
+      );
+    }
     if (mounted && _state == AvatarState.speaking) {
       setState(() => _state = AvatarState.idle);
     }
@@ -499,14 +527,20 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                     TextButton.icon(
                       onPressed: _turnInProgress ? null : _typeMessage,
                       icon: const Icon(Icons.keyboard_outlined),
-                      label: Text(Localizations.localeOf(context).languageCode == 'ta' ? 'எழுதவும்' : 'Type instead'),
+                      label: Text(
+                        Localizations.localeOf(context).languageCode == 'ta'
+                            ? 'எழுதவும்'
+                            : 'Type instead',
+                      ),
                     ),
                   const SizedBox(height: 12),
                   if (!_offline)
                     OutlinedButton.icon(
                       onPressed: _turnInProgress ? null : _chooseLanguage,
                       icon: const Icon(Icons.language),
-                      label: Text(conversationLanguages[_speakLang] ?? _speakLang),
+                      label: Text(
+                        conversationLanguages[_speakLang] ?? _speakLang,
+                      ),
                     ),
                 ],
               ),

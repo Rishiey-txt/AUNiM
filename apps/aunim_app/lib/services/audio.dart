@@ -8,7 +8,7 @@ import 'package:record/record.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/api.dart';
-import '../core/config.dart';
+import 'voice_activity_detector.dart';
 
 class Recording {
   Recording(this.bytes, this.mime, this.durationMs);
@@ -32,6 +32,7 @@ class AudioService {
   bool _speaking = false;
   StreamSubscription<Amplitude>? _ampSub;
   Completer<void>? _playDone;
+  int _outputGeneration = 0;
 
   bool get speaking => _speaking;
 
@@ -55,7 +56,7 @@ class AudioService {
     return speed == 'slow' ? normal * 0.8 : normal;
   }
 
-  Future<void> speakDevice(
+  Future<bool> speakDevice(
     String text,
     String locale, {
     String speed = 'slow',
@@ -65,21 +66,33 @@ class AudioService {
       await _tts.setLanguage(locale);
       await _tts.setSpeechRate(_rate(speed));
       await _tts.setPitch(1.0);
-      await _tts.speak(text);
+      final result = await _tts.speak(text);
+      return result != 0;
     } catch (_) {
+      return false;
     } finally {
       _speaking = false;
     }
   }
 
-  Future<void> playUrl(String url) async {
+  Future<bool> playUrl(String url) async {
     _speaking = true;
     final done = Completer<void>();
     _playDone = done;
     try {
-      await _player.play(UrlSource(AppConfig.resolve(url)));
-      await done.future.timeout(const Duration(minutes: 5));
+      // Fetch through the same API client used by the app. Some Android media
+      // players cannot open signed URLs or local HTTP endpoints directly.
+      final bytes = await Api.instance
+          .fetchBytes(url)
+          .timeout(const Duration(seconds: 20));
+      if (identical(_playDone, done) && bytes.isNotEmpty) {
+        await _player.play(BytesSource(Uint8List.fromList(bytes)));
+        await done.future.timeout(const Duration(minutes: 2));
+        return true;
+      }
+      return false;
     } catch (_) {
+      return false;
     } finally {
       if (identical(_playDone, done)) _playDone = null;
       _speaking = false;
@@ -100,26 +113,54 @@ class AudioService {
     }
   }
 
-  /// Speak a server reply: IndicF5 audio segments when available, device voice otherwise.
-  Future<void> playSegments(
+  /// Play every reply segment, falling back to device speech if audio fails.
+  /// Returns false if no voice could play the reply.
+  Future<bool> playSegments(
     List<dynamic> segments, {
     String speed = 'slow',
+    String? fallbackText,
+    String fallbackLocale = 'en-IN',
   }) async {
-    for (final s in segments.cast<Map<String, dynamic>>()) {
-      if (s['audio_url'] != null) {
-        await playUrl(s['audio_url'] as String);
-      } else if (s['device_tts'] is Map) {
-        final d = s['device_tts'] as Map;
-        await speakDevice(
-          d['text'] as String,
-          d['locale'] as String,
-          speed: speed,
-        );
-      }
+    final generation = _outputGeneration;
+    if (segments.isEmpty) {
+      return fallbackText != null &&
+          await speakDevice(fallbackText, fallbackLocale, speed: speed);
     }
+    var played = false;
+    for (final value in segments) {
+      if (generation != _outputGeneration) return false;
+      if (value is! Map) continue;
+      final s = value;
+      var ok = false;
+      if (s['audio_url'] is String) {
+        ok = await playUrl(s['audio_url'] as String);
+      }
+      if (generation != _outputGeneration) return false;
+      if (!ok) {
+        final device = s['device_tts'];
+        final text = device is Map ? device['text'] : s['text'];
+        final locale = device is Map ? device['locale'] : _localeFor(s['lang']);
+        if (text is String && text.trim().isNotEmpty) {
+          ok = await speakDevice(
+            text,
+            locale is String ? locale : fallbackLocale,
+            speed: speed,
+          );
+        }
+      }
+      played = played || ok;
+    }
+    return played;
+  }
+
+  String _localeFor(dynamic lang) {
+    if (lang == 'ta-Latn') return 'en-IN';
+    if (lang is String && lang.length == 2) return '$lang-IN';
+    return 'en-IN';
   }
 
   Future<void> stopOutput() async {
+    _outputGeneration++;
     _speaking = false;
     final done = _playDone;
     _playDone = null;
@@ -166,8 +207,8 @@ class AudioService {
 
   /// Record until [silence] after speech, [maxDuration], or [stopSignal] completes. Returns null if nothing heard.
   Future<Recording?> record({
-    Duration silence = const Duration(milliseconds: 1600),
-    Duration maxDuration = const Duration(seconds: 15),
+    Duration silence = const Duration(milliseconds: 1200),
+    Duration maxDuration = const Duration(seconds: 45),
     Future<void>? stopSignal,
     void Function(double level)? onLevel,
   }) async {
@@ -193,24 +234,25 @@ class AudioService {
       path: path,
     );
     final done = Completer<void>();
-    var heard = false;
-    DateTime? quietSince;
+    final detector = VoiceActivityDetector(silence: silence);
+    final clock = Stopwatch()..start();
+    final initialSilence = Timer(const Duration(seconds: 8), () {
+      if (!detector.heardSpeech && !done.isCompleted) done.complete();
+    });
     _ampSub = _rec!
         .onAmplitudeChanged(const Duration(milliseconds: 150))
-        .listen((a) {
-          final db = a.current;
-          onLevel?.call(((db + 60) / 60).clamp(0.0, 1.0));
-          if (db > -38) {
-            heard = true;
-            quietSince = null;
-          } else if (heard) {
-            quietSince ??= DateTime.now();
-            if (DateTime.now().difference(quietSince!) > silence &&
-                !done.isCompleted) {
+        .listen(
+          (a) {
+            final db = a.current;
+            onLevel?.call(((db + 60) / 60).clamp(0.0, 1.0));
+            if (detector.sample(db, clock.elapsed) && !done.isCompleted) {
               done.complete();
             }
-          }
-        });
+          },
+          onError: (_) {
+            if (!done.isCompleted) done.complete();
+          },
+        );
     final timer = Timer(maxDuration, () {
       if (!done.isCompleted) done.complete();
     });
@@ -219,10 +261,12 @@ class AudioService {
     });
     await done.future;
     timer.cancel();
+    initialSilence.cancel();
     await _ampSub?.cancel();
     final out = await _rec!.stop();
     final ms = DateTime.now().difference(started).inMilliseconds;
-    if (out == null || !heard) return null;
+    clock.stop();
+    if (out == null || !detector.heardSpeech) return null;
     final bytes = kIsWeb
         ? await Api.instance.fetchBytes(out)
         : await _readFile(out);
