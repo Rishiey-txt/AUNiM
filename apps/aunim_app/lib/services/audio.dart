@@ -9,6 +9,8 @@ import 'package:speech_to_text/speech_to_text.dart';
 
 import '../core/api.dart';
 import 'voice_activity_detector.dart';
+import 'avatar_speech.dart';
+import 'speech_envelope.dart';
 
 class Recording {
   Recording(this.bytes, this.mime, this.durationMs);
@@ -32,6 +34,7 @@ class AudioService {
   bool _speaking = false;
   StreamSubscription<Amplitude>? _ampSub;
   Completer<void>? _playDone;
+  final avatarMouth = ValueNotifier<MouthPose>(restingMouth);
   int _outputGeneration = 0;
 
   bool get speaking => _speaking;
@@ -75,10 +78,11 @@ class AudioService {
     }
   }
 
-  Future<bool> playUrl(String url) async {
+  Future<bool> playUrl(String url, {AvatarCueTrack? cueTrack}) async {
     _speaking = true;
     final done = Completer<void>();
     _playDone = done;
+    StreamSubscription<Duration>? positions;
     try {
       // Fetch through the same API client used by the app. Some Android media
       // players cannot open signed URLs or local HTTP endpoints directly.
@@ -86,6 +90,16 @@ class AudioService {
           .fetchBytes(url)
           .timeout(const Duration(seconds: 20));
       if (identical(_playDone, done) && bytes.isNotEmpty) {
+        final envelope = cueTrack == null
+            ? SpeechEnvelope.fromWav(bytes)
+            : null;
+        avatarMouth.value = restingMouth;
+        positions = _player.onPositionChanged.listen((position) {
+          if (identical(_playDone, done)) {
+            avatarMouth.value =
+                cueTrack?.at(position) ?? envelopePose(envelope, position);
+          }
+        });
         await _player.play(BytesSource(Uint8List.fromList(bytes)));
         await done.future.timeout(const Duration(minutes: 2));
         return true;
@@ -94,7 +108,11 @@ class AudioService {
     } catch (_) {
       return false;
     } finally {
-      if (identical(_playDone, done)) _playDone = null;
+      await positions?.cancel();
+      if (identical(_playDone, done)) {
+        _playDone = null;
+        avatarMouth.value = restingMouth;
+      }
       _speaking = false;
     }
   }
@@ -133,7 +151,10 @@ class AudioService {
       final s = value;
       var ok = false;
       if (s['audio_url'] is String) {
-        ok = await playUrl(s['audio_url'] as String);
+        ok = await playUrl(
+          s['audio_url'] as String,
+          cueTrack: AvatarCueTrack.parse(s['lip_sync']),
+        );
       }
       if (generation != _outputGeneration) return false;
       if (!ok) {
@@ -161,6 +182,7 @@ class AudioService {
 
   Future<void> stopOutput() async {
     _outputGeneration++;
+    avatarMouth.value = restingMouth;
     _speaking = false;
     final done = _playDone;
     _playDone = null;

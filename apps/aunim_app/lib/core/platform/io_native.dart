@@ -24,8 +24,13 @@ Future<String?> writeCacheFile(String name, List<int> bytes) async {
 Future<bool> fileExists(String path) => File(path).exists();
 
 Future<void> deleteCacheDir() async {
-  final dir = await _cacheDir();
-  if (await dir.exists()) await dir.delete(recursive: true);
+  final base = await getApplicationSupportDirectory();
+  final dir = Directory('${base.path}/aunim_media');
+  try {
+    await dir.delete(recursive: true);
+  } on PathNotFoundException {
+    // Concurrent revocation requests may already have removed this directory.
+  }
 }
 
 ImageProvider? fileImage(String path) => FileImage(File(path));

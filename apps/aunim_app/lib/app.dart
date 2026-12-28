@@ -119,6 +119,7 @@ class _AunimAppState extends ConsumerState<AunimApp>
     with WidgetsBindingObserver {
   StreamSubscription<String>? _due;
   StreamSubscription<String>? _taps;
+  bool _handlingRevocation = false;
 
   @override
   void initState() {
@@ -127,8 +128,16 @@ class _AunimAppState extends ConsumerState<AunimApp>
     Api.instance.onCaregiverSignedOut = () =>
         ref.read(sessionProvider.notifier).signOutCaregiver();
     Api.instance.onDeviceRevoked = () async {
-      await DeviceService.instance.wipe();
-      await ref.read(sessionProvider.notifier).deviceUnpaired(revoked: true);
+      if (_handlingRevocation) return;
+      _handlingRevocation = true;
+      try {
+        await DeviceService.instance.wipe();
+        if (mounted) {
+          await ref.read(sessionProvider.notifier).deviceUnpaired(revoked: true);
+        }
+      } finally {
+        _handlingRevocation = false;
+      }
     };
     _due = DeviceService.instance.dueReminders.listen(_openReminder);
     _taps = OsNotifications.instance.taps.listen(_onTap);

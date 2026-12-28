@@ -51,6 +51,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   String _speakLang = 'ta-Latn';
   String _speed = 'slow';
   List<dynamic>? _lastSegments;
+  String? _lastReplyText;
   String? _reminderStage;
   final _scroll = ScrollController();
 
@@ -318,14 +319,19 @@ class _TalkPageState extends ConsumerState<TalkPage> {
     if (!mounted) return;
     setState(() {
       _bubbles.add(_Bubble(reply['text'] as String, false));
-      _state = AvatarState.speaking;
     });
     _scrollDown();
     _lastSegments = reply['segments'] as List? ?? [];
+    _lastReplyText = reply['text'] as String?;
+    await _playLastReply();
+  }
+
+  Future<void> _playLastReply() async {
+    setState(() => _state = AvatarState.speaking);
     final played = await AudioService.instance.playSegments(
       _lastSegments!,
       speed: _speed,
-      fallbackText: reply['text'] as String?,
+      fallbackText: _lastReplyText,
       fallbackLocale: _speakLang == 'ta-Latn' ? 'en-IN' : '$_speakLang-IN',
     );
     if (mounted && !played && _state == AvatarState.speaking) {
@@ -412,10 +418,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                   const Spacer(),
                   if (_lastSegments != null)
                     SolidButton(
-                      onPressed: () => AudioService.instance.playSegments(
-                        _lastSegments!,
-                        speed: _speed,
-                      ),
+                      onPressed: _state == AvatarState.idle ? _playLastReply : null,
                       icon: Icons.replay_rounded,
                       label: t.sayAgain,
                     ),
@@ -432,6 +435,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
                     if (!(short && _offline)) ...[
                       Center(
                         child: CompanionAvatar(
+                          mouth: AudioService.instance.avatarMouth,
                           state: _state,
                           size: short ? 96 : (context.width < 400 ? 140 : 180),
                         ),

@@ -1,5 +1,7 @@
 # AUNiM — A voice companion for family connection
 
+For a guided code tour, see the [architecture learning guide](docs/architecture-learning-guide.md), including system, database and sequence diagrams.
+
 AUNiM helps people living with dementia revisit familiar stories, understand their daily plans and reach family members. Caregivers prepare and review the information the companion can use. The patient uses a simpler, voice-first interface on a paired device.
 
 Built for Sarvam AI's [Year-End Hackathon](https://www.sarvam.ai/year-end-hackathon), **Call Family More** track. The project supports family contact through familiar names, reviewed memories and a confirmed call handoff.
