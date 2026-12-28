@@ -1,4 +1,3 @@
-import 'dart:convert';
 import 'dart:math' as math;
 import 'dart:ui' as ui;
 
@@ -10,46 +9,16 @@ import '../../services/avatar_speech.dart';
 
 enum AvatarState { idle, listening, thinking, speaking, reassuring, offline }
 
-class _Rig {
-  _Rig(this.base, this.atlas, this.layers);
-  final ui.Image base, atlas;
-  final Map<String, (Rect, Rect)> layers;
-  static final shared = load();
-
-  static Future<_Rig> load() async {
-    const dir = 'assets/companion';
-    Future<ui.Image> decode(String name) async {
-      final data = await rootBundle.load('$dir/$name.webp');
-      final codec = await ui.instantiateImageCodec(
-        data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
-      );
-      try {
-        return (await codec.getNextFrame()).image;
-      } finally {
-        codec.dispose();
-      }
-    }
-
-    final regions =
-        jsonDecode(await rootBundle.loadString('$dir/rig.json')) as Map;
-    final layers = <String, (Rect, Rect)>{};
-    for (final entry in regions.entries) {
-      final s = (entry.value['src'] as List).cast<num>();
-      final d = (entry.value['origin'] as List).cast<num>();
-      final src = Rect.fromLTWH(
-        s[0].toDouble(),
-        s[1].toDouble(),
-        s[2].toDouble(),
-        s[3].toDouble(),
-      );
-      layers[entry.key as String] = (
-        src,
-        Offset(d[0].toDouble(), d[1].toDouble()) & src.size,
-      );
-    }
-    return _Rig(await decode('portrait'), await decode('rig'), layers);
+// Decode once and share the reference-inspired expression sheet.
+final _animeSheet = () async {
+  final data = await rootBundle.load('assets/companion/anime_sheet.png');
+  final codec = await ui.instantiateImageCodec(data.buffer.asUint8List());
+  try {
+    return (await codec.getNextFrame()).image;
+  } finally {
+    codec.dispose();
   }
-}
+}();
 
 // Eyebrow lift, cheek lift, head roll (radians), motion amplitude.
 typedef _Expression = ({double brow, double cheek, double roll, double motion});
@@ -148,18 +117,15 @@ class _CompanionAvatarState extends State<CompanionAvatar>
     child: SizedBox.square(
       dimension: widget.size * 1.35,
       child: RepaintBoundary(
-        child: FutureBuilder<_Rig>(
-          future: _Rig.shared,
-          builder: (context, snap) {
-            final rig = snap.data;
-            if (rig == null) {
-              return Image.asset('assets/companion/portrait.webp');
-            }
+        child: FutureBuilder<ui.Image>(
+          future: _animeSheet,
+          builder: (context, snapshot) {
+            if (!snapshot.hasData) return const SizedBox.shrink();
             return AnimatedBuilder(
               animation: Listenable.merge([_clock, _transition, widget.mouth]),
               builder: (_, _) => CustomPaint(
                 painter: _Face(
-                  rig,
+                  snapshot.data!,
                   _pose,
                   _still ? 0 : _clock.value * 16,
                   widget.state == AvatarState.speaking
@@ -175,61 +141,83 @@ class _CompanionAvatarState extends State<CompanionAvatar>
   );
 }
 
+/// Keep the portrait stationary and animate only registered facial regions.
 class _Face extends CustomPainter {
-  _Face(this.rig, this.pose, this.seconds, this.mouth);
-  final _Rig rig;
+  _Face(this.sheet, this.pose, this.seconds, this.mouth);
+  final ui.Image sheet;
   final _Expression pose;
   final double seconds;
   final MouthPose mouth;
+
+  int _column(Viseme shape) => switch (shape) {
+    Viseme.rest || Viseme.mbp || Viseme.fv || Viseme.sz => 0,
+    Viseme.oo || Viseme.oh => 2,
+    _ => 1,
+  };
 
   @override
   void paint(Canvas canvas, Size size) {
     final edge = size.shortestSide;
     canvas.save();
     canvas.translate((size.width - edge) / 2, (size.height - edge) / 2);
-    canvas.scale(edge / 627);
-    final wave = math.sin(seconds * math.pi / 2) * pose.motion;
-    canvas.translate(313.5, 610);
-    canvas.rotate(pose.roll + .004 * wave);
-    canvas.scale(.968, .968 + .004 * wave);
-    canvas.translate(-313.5, -610);
-    final paint = Paint()..filterQuality = FilterQuality.medium;
-    canvas.drawImage(rig.base, Offset.zero, paint);
-    void layer(String key, double strength) {
-      if (strength <= .001) return;
-      final (src, dst) = rig.layers[key]!;
-      paint.color = Colors.white.withValues(alpha: strength.clamp(0.0, 1.0));
-      canvas.drawImageRect(rig.atlas, src, dst, paint);
+    canvas.scale(edge / 512);
+    final breath = math.sin(seconds * math.pi / 2) * pose.motion;
+    canvas.translate(272, 499);
+    canvas.rotate(pose.roll * .35 + .002 * breath);
+    canvas.scale(1.0, 1 + .0015 * breath);
+    canvas.translate(-272, -499);
+    final paint = Paint()..filterQuality = FilterQuality.high;
+    canvas.drawImageRect(
+      sheet,
+      const Rect.fromLTWH(0, 0, 512, 512),
+      const Rect.fromLTWH(0, 0, 512, 512),
+      paint,
+    );
+    // Each generated pose has a slightly different horizontal registration.
+    const centers = [272.0, 771.0, 1273.0];
+    void mouthLayer(Viseme shape, double alpha) {
+      if (alpha <= 0) return;
+      final col = _column(shape);
+      if (col == 0) return;
+      canvas.drawImageRect(
+        sheet,
+        Rect.fromCenter(
+          center: Offset(centers[col], 216),
+          width: 70,
+          height: 45,
+        ),
+        const Rect.fromLTWH(237, 193.5, 70, 45),
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..color = Colors.white.withValues(alpha: alpha),
+      );
     }
 
-    const jaw = {
-      Viseme.ah: 1.0,
-      Viseme.ee: .35,
-      Viseme.oh: .72,
-      Viseme.oo: .32,
-      Viseme.ltd: .5,
-      Viseme.fv: .16,
-      Viseme.sz: .18,
-    };
-    final opening = ui.lerpDouble(
-      jaw[mouth.from] ?? 0,
-      jaw[mouth.to] ?? 0,
-      mouth.mix,
-    )!;
-    layer('jawOpen', opening);
-    layer('cheekLift', (pose.cheek + opening * .19).clamp(0.0, 1.0));
-    layer('browRaise', (pose.brow + opening * .15).clamp(0.0, 1.0));
-    if (mouth.from != Viseme.rest && mouth.mix < 1) {
-      layer(mouth.from.name.toUpperCase(), 1);
+    // Base is closed-mouth. Overlay speech poses without moving hair or coat.
+    mouthLayer(mouth.from, 1);
+    mouthLayer(mouth.to, mouth.mix);
+    // Fade back to the resting mouth when closing from an open pose.
+    if (_column(mouth.to) == 0 && _column(mouth.from) != 0) {
+      canvas.drawImageRect(
+        sheet,
+        const Rect.fromLTWH(237, 193.5, 70, 45),
+        const Rect.fromLTWH(237, 193.5, 70, 45),
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..color = Colors.white.withValues(alpha: mouth.mix),
+      );
     }
-    layer(mouth.to.name.toUpperCase(), mouth.mix);
     for (final start in [1.08, 5.6, 9.3, 14.05]) {
       final dt = seconds - start;
       if (dt >= 0 && dt < .18) {
-        layer(
-          'blink',
-          (dt < .065 ? dt / .065 : (.18 - dt) / .115) *
-              (pose.motion / .45).clamp(0.0, 1.0),
+        final blink = dt < .065 ? dt / .065 : (.18 - dt) / .115;
+        canvas.drawImageRect(
+          sheet,
+          const Rect.fromLTWH(209, 653, 126, 39),
+          const Rect.fromLTWH(209, 141, 126, 39),
+          Paint()
+            ..filterQuality = FilterQuality.high
+            ..color = Colors.white.withValues(alpha: blink),
         );
       }
     }
@@ -238,8 +226,5 @@ class _Face extends CustomPainter {
 
   @override
   bool shouldRepaint(_Face old) =>
-      old.seconds != seconds ||
-      old.pose != pose ||
-      old.mouth != mouth ||
-      old.rig != rig;
+      old.seconds != seconds || old.pose != pose || old.mouth != mouth;
 }

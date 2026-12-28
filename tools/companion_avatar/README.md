@@ -1,5 +1,9 @@
 # AUNiM companion avatar
 
+The patient screen now uses a detailed illustrated 2D character generated from the supplied anime reference. The six-pose sheet is assets/companion/anime_sheet.png. Its implementation is in apps/aunim_app/lib/core/widgets/companion_avatar.dart. Registered eye and mouth regions animate over a stationary portrait with playback-driven mouth blending, blinking and subtle head motion. The sheet provides resting, open and rounded mouths. The nine input visemes map to these three visible shapes. The photographic assets below are retained as source history and are no longer rendered by the patient avatar. A current preview is available at docs/demo/avatar-2d-preview.mp4.
+
+## Previous photographic asset workflow
+
 A transparent photographic puppet for the patient Talk screen. The 627 × 627 base and 444 × 512 overlay atlas decode once per Flutter process, about 2.4 MiB of RGBA pixels combined. The painter samples small rectangles from the atlas and repaints inside a RepaintBoundary. The source portraits and example video stay outside the mobile asset bundle.
 
 ## Playback
