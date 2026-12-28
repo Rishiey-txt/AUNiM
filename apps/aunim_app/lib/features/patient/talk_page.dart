@@ -1,6 +1,7 @@
 import '../../core/conversation_languages.dart';
 
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,7 +12,6 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
-import '../../core/widgets/solid_surface.dart';
 import '../../l10n/app_localizations.dart';
 import '../../services/audio.dart';
 import '../../services/device_service.dart';
@@ -53,18 +53,28 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   List<dynamic>? _lastSegments;
   String? _lastReplyText;
   String? _reminderStage;
-  final _scroll = ScrollController();
+  final _captionScroll = ScrollController();
+  bool _historyOpen = false;
 
   @override
   void initState() {
     super.initState();
     _reminderStage = widget.reminderStage;
     _speakLang = langCode(ref.read(sessionProvider).patientLocale);
+    AudioService.instance.playbackActive.addListener(_playbackChanged);
     _start();
+  }
+
+  void _playbackChanged() {
+    if (!mounted || _state == AvatarState.listening) return;
+    if (AudioService.instance.playbackActive.value) {
+      setState(() => _state = AvatarState.speaking);
+    }
   }
 
   @override
   void dispose() {
+    AudioService.instance.playbackActive.removeListener(_playbackChanged);
     AudioService.instance.stopOutput();
     AudioService.instance.cancelRecording();
     if (_sessionId != null) {
@@ -72,6 +82,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
           .post('/v1/conversation/sessions/$_sessionId/end', null, true)
           .catchError((_) => null);
     }
+    _captionScroll.dispose();
     super.dispose();
   }
 
@@ -215,6 +226,11 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   }
 
   Future<void> _onTalk() async {
+    if (_state == AvatarState.speaking) {
+      await AudioService.instance.stopOutput();
+      if (mounted) setState(() => _state = AvatarState.idle);
+      return;
+    }
     if (_state == AvatarState.listening) {
       if (_stop != null && !_stop!.isCompleted) _stop!.complete();
       return;
@@ -327,34 +343,69 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   }
 
   Future<void> _playLastReply() async {
-    setState(() => _state = AvatarState.speaking);
+    if (!mounted || _lastSegments == null) return;
+    setState(() => _state = AvatarState.thinking);
     final played = await AudioService.instance.playSegments(
       _lastSegments!,
       speed: _speed,
       fallbackText: _lastReplyText,
       fallbackLocale: _speakLang == 'ta-Latn' ? 'en-IN' : '$_speakLang-IN',
     );
-    if (mounted && !played && _state == AvatarState.speaking) {
+    if (mounted &&
+        !played &&
+        (_state == AvatarState.speaking || _state == AvatarState.thinking)) {
       toast(
         context,
         'Voice playback is unavailable. Check the device text-to-speech settings.',
         error: true,
       );
     }
-    if (mounted && _state == AvatarState.speaking) {
+    if (mounted &&
+        (_state == AvatarState.speaking || _state == AvatarState.thinking)) {
       setState(() => _state = AvatarState.idle);
     }
   }
 
-  void _scrollDown() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (_scroll.hasClients) {
-      _scroll.animateTo(
-        _scroll.position.maxScrollExtent,
-        duration: const Duration(milliseconds: 300),
-        curve: Curves.easeOut,
-      );
-    }
-  });
+  void _scrollDown() {
+    if (_captionScroll.hasClients) _captionScroll.jumpTo(0);
+  }
+
+  Future<void> _showHistory() async {
+    setState(() => _historyOpen = true);
+    await showModalBottomSheet<void>(
+      context: context,
+      useRootNavigator: true,
+      isScrollControlled: true,
+      builder: (context) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(context).height * .65,
+          child: Column(
+            children: [
+              ListTile(
+                title: const Text('Conversation history'),
+                trailing: IconButton(
+                  tooltip: 'Close history',
+                  icon: const Icon(Icons.close),
+                  onPressed: () => Navigator.pop(context),
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.all(16),
+                  itemCount: _bubbles.length,
+                  itemBuilder: (_, i) => ListTile(
+                    title: Text(_bubbles[i].mine ? 'You' : 'AUNiM'),
+                    subtitle: Text(_bubbles[i].text),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (mounted) setState(() => _historyOpen = false);
+  }
 
   /// Execute only allow-listed actions that the server validated (D2.4.5). SOS is never sent silently.
   Future<void> _handleAction(Json? action, String? memoryId) async {
@@ -391,165 +442,156 @@ class _TalkPageState extends ConsumerState<TalkPage> {
       AvatarState.offline => t.offlineStatus,
       _ => t.tapAndSpeak,
     };
-    // Short phones: keep the reply text on screen, and offline drop everything that cannot be used.
-    final short = MediaQuery.sizeOf(context).height < 720;
+    final caption = _state == AvatarState.thinking
+        ? t.thinking
+        : _bubbles.isEmpty
+        ? ''
+        : _bubbles.last.text;
     return Scaffold(
-      resizeToAvoidBottomInset: false,
       body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(8, 8, 16, 0),
-              child: Row(
+        child: MaxWidth(
+          max: 760,
+          child: Column(
+            children: [
+              Row(
                 children: [
                   IconButton(
-                    iconSize: 34,
+                    tooltip: 'Back',
                     constraints: const BoxConstraints(
-                      minWidth: PatientTokens.touchMin,
-                      minHeight: PatientTokens.touchMin,
+                      minHeight: 56,
+                      minWidth: 56,
                     ),
                     onPressed: () => context.canPop()
                         ? context.pop()
                         : context.go('/p/home'),
                     icon: const Icon(Icons.arrow_back_rounded),
                   ),
+                  const Spacer(),
+                  IconButton(
+                    tooltip: 'Conversation history',
+                    onPressed: _historyOpen || _bubbles.isEmpty
+                        ? null
+                        : _showHistory,
+                    icon: const Icon(Icons.history),
+                  ),
                   if (widget.memoryId != null || widget.occurrenceId != null)
                     const PatientSosShortcut(),
-                  const Spacer(),
-                  if (_lastSegments != null)
-                    SolidButton(
-                      onPressed: _state == AvatarState.idle ? _playLastReply : null,
-                      icon: Icons.replay_rounded,
-                      label: t.sayAgain,
-                    ),
                 ],
               ),
-            ),
-            Expanded(
-              child: MaxWidth(
-                max: 760,
-                child: ListView(
-                  controller: _scroll,
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    if (!(short && _offline)) ...[
-                      Center(
-                        child: CompanionAvatar(
-                          mouth: AudioService.instance.avatarMouth,
-                          state: _state,
-                          size: short ? 96 : (context.width < 400 ? 140 : 180),
-                        ),
+              Expanded(
+                flex: 3,
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final edge = math.min(
+                      constraints.maxWidth - 24,
+                      constraints.maxHeight,
+                    );
+                    return Center(
+                      child: CompanionAvatar(
+                        state: _state,
+                        mouth: AudioService.instance.avatarMouth,
+                        size: math.max(1, edge / 1.35),
                       ),
-                      Center(
-                        child: Text(
-                          label,
-                          style: context.text.titleLarge?.copyWith(
-                            color: context.inkSoft,
-                          ),
-                          textAlign: TextAlign.center,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 16),
-                    for (final b
-                        in _bubbles.length > 6
-                            ? _bubbles.sublist(_bubbles.length - 6)
-                            : _bubbles)
-                      Align(
-                        alignment: b.mine
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
-                        child: Container(
-                          margin: const EdgeInsets.symmetric(vertical: 6),
-                          padding: const EdgeInsets.all(16),
-                          constraints: const BoxConstraints(maxWidth: 560),
-                          decoration: BoxDecoration(
-                            color: b.mine ? AppColors.peach : context.cardColor,
-                            borderRadius: BorderRadius.circular(22),
-                            border: Border.all(color: context.line),
-                          ),
-                          child: Text(
-                            b.text,
-                            style: context.text.headlineSmall?.copyWith(
-                              fontWeight: FontWeight.w600,
-                              color: b.mine ? const Color(0xFF392519) : null,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (_offline) ...[
-                      const SizedBox(height: 12),
-                      Wrap(
-                        alignment: WrapAlignment.center,
-                        spacing: 12,
-                        runSpacing: 12,
-                        children: [
-                          SolidButton(
-                            onPressed: () => context.go('/p/memories'),
-                            icon: Icons.photo_library,
-                            label: t.navMemories,
-                          ),
-                          SolidButton(
-                            onPressed: () => context.go('/p/today'),
-                            icon: Icons.today,
-                            label: t.navToday,
-                          ),
-                        ],
-                      ),
-                    ],
-                  ],
+                    );
+                  },
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-              child: Column(
-                children: [
-                  Semantics(
-                    button: true,
-                    label: _state == AvatarState.listening
-                        ? t.tapToStop
-                        : t.talkToAunim,
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 220),
-                      child: SolidIconButton(
-                        key: ValueKey(_state == AvatarState.listening),
-                        onPressed: _onTalk,
-                        label: _state == AvatarState.listening
-                            ? t.tapToStop
-                            : t.talkToAunim,
-                        tint: _state == AvatarState.listening
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.text.titleMedium,
+                ),
+              ),
+              Expanded(
+                flex: 1,
+                child: Container(
+                  width: double.infinity,
+                  margin: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: context.cardColor,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: context.line),
+                  ),
+                  child: SingleChildScrollView(
+                    controller: _captionScroll,
+                    child: Semantics(
+                      liveRegion: true,
+                      child: Text(caption, style: context.text.titleMedium),
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(180, 56),
+                        backgroundColor:
+                            (_state == AvatarState.listening ||
+                                _state == AvatarState.speaking)
                             ? AppColors.red
                             : AppColors.orange,
-                        icon: _state == AvatarState.listening
+                      ),
+                      onPressed: _onTalk,
+                      icon: Icon(
+                        (_state == AvatarState.listening ||
+                                _state == AvatarState.speaking)
                             ? Icons.stop_rounded
                             : Icons.mic_rounded,
                       ),
-                    ),
-                  ),
-                  if (!_offline)
-                    TextButton.icon(
-                      onPressed: _turnInProgress ? null : _typeMessage,
-                      icon: const Icon(Icons.keyboard_outlined),
                       label: Text(
-                        Localizations.localeOf(context).languageCode == 'ta'
-                            ? 'எழுதவும்'
-                            : 'Type instead',
+                        (_state == AvatarState.listening ||
+                                _state == AvatarState.speaking)
+                            ? t.tapToStop
+                            : t.talkToAunim,
                       ),
                     ),
-                  const SizedBox(height: 12),
-                  if (!_offline)
-                    OutlinedButton.icon(
-                      onPressed: _turnInProgress ? null : _chooseLanguage,
-                      icon: const Icon(Icons.language),
-                      label: Text(
-                        conversationLanguages[_speakLang] ?? _speakLang,
-                      ),
+                    Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        IconButton(
+                          tooltip: t.sayAgain,
+                          onPressed:
+                              _state == AvatarState.idle &&
+                                  _lastSegments != null
+                              ? _playLastReply
+                              : null,
+                          icon: const Icon(Icons.replay),
+                        ),
+                        if (!_offline)
+                          IconButton(
+                            tooltip: 'Type a message',
+                            onPressed: _turnInProgress ? null : _typeMessage,
+                            icon: const Icon(Icons.keyboard_outlined),
+                          ),
+                        if (!_offline)
+                          TextButton.icon(
+                            onPressed: _turnInProgress ? null : _chooseLanguage,
+                            icon: const Icon(Icons.language),
+                            label: Text(
+                              conversationLanguages[_speakLang] ?? _speakLang,
+                            ),
+                          ),
+                        if (_offline)
+                          TextButton(
+                            onPressed: () => context.go('/p/memories'),
+                            child: Text(t.navMemories),
+                          ),
+                      ],
                     ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
@@ -36,10 +37,28 @@ class AudioService {
   Completer<void>? _playDone;
   final avatarMouth = ValueNotifier<MouthPose>(restingMouth);
   int _outputGeneration = 0;
+  final playbackActive = ValueNotifier(false);
+  Timer? _deviceMouthTimer;
+  bool _deviceVoiceActive = false;
 
   bool get speaking => _speaking;
 
   Future<void> init() async {
+    _player.positionUpdater = TimerPositionUpdater(
+      getPosition: _player.getCurrentPosition,
+      interval: const Duration(milliseconds: 40),
+    );
+    _tts.setStartHandler(() {
+      if (!_deviceVoiceActive) return;
+      playbackActive.value = true;
+      _startDeviceMouth();
+    });
+    _tts.setProgressHandler((text, start, end, word) {
+      if (_deviceVoiceActive) _startDeviceMouth();
+    });
+    _tts.setCompletionHandler(_resetDeviceMouth);
+    _tts.setCancelHandler(_resetDeviceMouth);
+    _tts.setErrorHandler((_) => _resetDeviceMouth());
     try {
       await _tts.awaitSpeakCompletion(true);
     } catch (_) {}
@@ -47,6 +66,27 @@ class AudioService {
       final done = _playDone;
       if (done != null && !done.isCompleted) done.complete();
     });
+  }
+
+  void _startDeviceMouth() {
+    _deviceMouthTimer?.cancel();
+    var ticks = 0;
+    // Approximate articulation only. Device TTS exposes word progress, not phones.
+    _deviceMouthTimer = Timer.periodic(const Duration(milliseconds: 40), (_) {
+      if (!_deviceVoiceActive) return;
+      ticks++;
+      avatarMouth.value = (
+        from: Viseme.rest,
+        to: Viseme.ah,
+        mix: .2 + .75 * math.sin(ticks * .62).abs(),
+      );
+    });
+  }
+
+  void _resetDeviceMouth() {
+    _deviceMouthTimer?.cancel();
+    avatarMouth.value = restingMouth;
+    playbackActive.value = false;
   }
 
   // ---------------------------------------------------------------- output
@@ -65,6 +105,7 @@ class AudioService {
     String speed = 'slow',
   }) async {
     _speaking = true;
+    _deviceVoiceActive = true;
     try {
       await _tts.setLanguage(locale);
       await _tts.setSpeechRate(_rate(speed));
@@ -74,6 +115,8 @@ class AudioService {
     } catch (_) {
       return false;
     } finally {
+      _deviceVoiceActive = false;
+      _resetDeviceMouth();
       _speaking = false;
     }
   }
@@ -101,6 +144,7 @@ class AudioService {
           }
         });
         await _player.play(BytesSource(Uint8List.fromList(bytes)));
+        if (identical(_playDone, done)) playbackActive.value = true;
         await done.future.timeout(const Duration(minutes: 2));
         return true;
       }
@@ -111,6 +155,7 @@ class AudioService {
       await positions?.cancel();
       if (identical(_playDone, done)) {
         _playDone = null;
+        playbackActive.value = false;
         avatarMouth.value = restingMouth;
       }
       _speaking = false;
@@ -182,6 +227,8 @@ class AudioService {
 
   Future<void> stopOutput() async {
     _outputGeneration++;
+    _deviceVoiceActive = false;
+    _resetDeviceMouth();
     avatarMouth.value = restingMouth;
     _speaking = false;
     final done = _playDone;
