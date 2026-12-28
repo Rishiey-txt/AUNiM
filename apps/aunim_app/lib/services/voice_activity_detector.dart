@@ -3,7 +3,7 @@
 class VoiceActivityDetector {
   VoiceActivityDetector({
     this.thresholdDb = -38,
-    this.onset = const Duration(milliseconds: 300),
+    this.onset = const Duration(milliseconds: 150),
     this.silence = const Duration(milliseconds: 1200),
   });
 
@@ -16,7 +16,10 @@ class VoiceActivityDetector {
 
   /// [elapsed] must be monotonic time since recording began.
   bool sample(double db, Duration elapsed) {
-    if (!db.isFinite) return false;
+    // Android recorders can report -Infinity for digital silence.
+    // Ignoring it prevents an utterance from ever reaching its silence timeout.
+    if (db.isNaN || db == double.infinity) return false;
+    if (db == double.negativeInfinity) db = -120;
     if (db > thresholdDb) {
       _voiceSince ??= elapsed;
       if (elapsed - _voiceSince! >= onset) heardSpeech = true;

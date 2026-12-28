@@ -5,6 +5,14 @@ import 'package:aunim/services/speech_envelope.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('speech envelope interpolates between playback samples', () {
+    final envelope = SpeechEnvelope([0, 1, 0], 20);
+    expect(envelope.at(const Duration(milliseconds: 10)), .5);
+    expect(envelope.at(const Duration(milliseconds: 20)), 1);
+    expect(envelope.at(const Duration(milliseconds: 30)), .5);
+    expect(envelope.at(const Duration(milliseconds: 60)), 0);
+  });
+
   test('cue track validates and interpolates absolute timestamps', () {
     final track = AvatarCueTrack.parse({
       'version': 1,

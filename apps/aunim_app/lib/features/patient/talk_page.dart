@@ -436,7 +436,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   Widget build(BuildContext context) {
     final t = L10n.of(context);
     final label = switch (_state) {
-      AvatarState.listening => t.listening,
+      AvatarState.listening => '${t.listening} · Stops after a pause',
       AvatarState.thinking => t.thinking,
       AvatarState.speaking => t.speaking,
       AvatarState.offline => t.offlineStatus,

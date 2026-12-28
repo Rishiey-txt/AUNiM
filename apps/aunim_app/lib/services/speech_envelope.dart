@@ -9,8 +9,11 @@ class SpeechEnvelope {
 
   double at(Duration position) {
     if (levels.isEmpty) return 0;
-    final i = position.inMilliseconds ~/ windowMs;
-    return i >= levels.length ? 0 : levels[i.clamp(0, levels.length - 1)];
+    final frame = position.inMicroseconds / (windowMs * 1000);
+    final i = frame.floor();
+    if (i < 0 || i >= levels.length) return 0;
+    final next = i + 1 < levels.length ? levels[i + 1] : 0.0;
+    return levels[i] + (next - levels[i]) * (frame - i);
   }
 
   static SpeechEnvelope? fromWav(List<int> bytes) {
@@ -37,17 +40,24 @@ class SpeechEnvelope {
       }
       p = body + size + (size.isOdd ? 1 : 0);
     }
-    if (format != 1 || bits != 16 || channels < 1 || channels > 8 ||
-        rate < 8000 || rate > 192000 || start == 0) return null;
-    const windowMs = 40;
+    if (format != 1 ||
+        bits != 16 ||
+        channels < 1 ||
+        channels > 8 ||
+        rate < 8000 ||
+        rate > 192000 ||
+        start == 0) {
+      return null;
+    }
+    const windowMs = 20;
     final frameBytes = channels * 2;
     final windowBytes = math.max(1, rate * windowMs ~/ 1000) * frameBytes;
     final levels = <double>[];
     for (var p = start; p + frameBytes <= start + length; p += windowBytes) {
       var sum = 0.0, count = 0;
       final end = math.min(p + windowBytes, start + length);
-      // Sample one channel at a reduced rate for inexpensive envelope extraction.
-      for (var q = p; q + 2 <= end; q += frameBytes * 4) {
+      // Sample the first channel for playback-aligned articulation.
+      for (var q = p; q + 2 <= end; q += frameBytes) {
         final sample = data.getInt16(q, Endian.little) / 32768;
         sum += sample * sample;
         count++;
@@ -57,6 +67,9 @@ class SpeechEnvelope {
     if (levels.isEmpty) return null;
     final peak = levels.reduce(math.max);
     final scale = math.max(0.045, peak * 0.75);
-    return SpeechEnvelope(levels.map((v) => ((v - 0.008) / scale).clamp(0.0, 1.0)).toList(), windowMs);
+    return SpeechEnvelope(
+      levels.map((v) => ((v - 0.008) / scale).clamp(0.0, 1.0)).toList(),
+      windowMs,
+    );
   }
 }

@@ -46,7 +46,7 @@ class AudioService {
   Future<void> init() async {
     _player.positionUpdater = TimerPositionUpdater(
       getPosition: _player.getCurrentPosition,
-      interval: const Duration(milliseconds: 40),
+      interval: const Duration(milliseconds: 20),
     );
     _tts.setStartHandler(() {
       if (!_deviceVoiceActive) return;
@@ -309,7 +309,7 @@ class AudioService {
       if (!detector.heardSpeech && !done.isCompleted) done.complete();
     });
     _ampSub = _rec!
-        .onAmplitudeChanged(const Duration(milliseconds: 150))
+        .onAmplitudeChanged(const Duration(milliseconds: 50))
         .listen(
           (a) {
             final db = a.current;

@@ -2,6 +2,27 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aunim/services/voice_activity_detector.dart';
 
 void main() {
+  test('digital silence ends recording after a short utterance', () {
+    final detector = VoiceActivityDetector();
+    detector.sample(-20, Duration.zero);
+    detector.sample(-20, const Duration(milliseconds: 200));
+    expect(detector.heardSpeech, isTrue);
+    expect(
+      detector.sample(
+        double.negativeInfinity,
+        const Duration(milliseconds: 250),
+      ),
+      isFalse,
+    );
+    expect(
+      detector.sample(
+        double.negativeInfinity,
+        const Duration(milliseconds: 1450),
+      ),
+      isTrue,
+    );
+  });
+
   test('ends after speech followed by silence, never on initial silence', () {
     final detector = VoiceActivityDetector();
     var elapsed = Duration.zero;
