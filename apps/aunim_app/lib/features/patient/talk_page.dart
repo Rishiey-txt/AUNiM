@@ -48,7 +48,7 @@ class _TalkPageState extends ConsumerState<TalkPage> {
   bool _turnInProgress = false;
   bool _serverStt = false;
   bool _offline = false;
-  String _speakLang = 'ta-Latn';
+  String _speakLang = 'ta';
   String _speed = 'slow';
   List<dynamic>? _lastSegments;
   String? _lastReplyText;

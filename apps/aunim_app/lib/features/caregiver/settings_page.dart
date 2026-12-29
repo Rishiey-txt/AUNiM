@@ -9,7 +9,6 @@ import '../../core/session.dart';
 import '../../core/theme.dart';
 import '../../core/util.dart';
 import '../../core/widgets/common.dart';
-import '../../l10n/app_localizations.dart';
 import '../onboarding/landing_page.dart';
 import 'providers.dart';
 import 'shell.dart';
@@ -28,14 +27,6 @@ class CaregiverSettingsPage extends ConsumerWidget {
         : pp(patient, '/conversation-memory');
     final memory = memoryPath == null ? null : ref.watch(apiGet(memoryPath));
     final status = ref.watch(apiGet('/v1/conversation/status'));
-    final caregiverThemeMode = ref.watch(
-      sessionProvider.select((s) => s.caregiverThemeMode),
-    );
-    final darkMode =
-        caregiverThemeMode == ThemeMode.dark ||
-        (caregiverThemeMode == ThemeMode.system &&
-            Theme.of(context).brightness == Brightness.dark);
-    final t = L10n.of(context);
     return CgPage(
       title: 'Settings',
       showHeader: false,
@@ -99,22 +90,6 @@ class CaregiverSettingsPage extends ConsumerWidget {
           AppCard(
             child: Column(
               children: [
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  secondary: Icon(
-                    darkMode
-                        ? Icons.dark_mode_rounded
-                        : Icons.light_mode_rounded,
-                  ),
-                  title: Text(t.theme),
-                  subtitle: Text(darkMode ? t.dark : t.light),
-                  value: darkMode,
-                  onChanged: (enabled) => ref
-                      .read(sessionProvider.notifier)
-                      .setCaregiverThemeMode(
-                        enabled ? ThemeMode.dark : ThemeMode.light,
-                      ),
-                ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: PersonAvatar(

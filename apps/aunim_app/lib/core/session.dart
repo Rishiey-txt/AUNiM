@@ -22,8 +22,8 @@ class SessionState {
     this.aiConfigured = false,
     this.aiConfiguredKnown = false,
     this.textScale = 1.0,
-    this.themeMode = ThemeMode.system,
-    this.caregiverThemeMode = ThemeMode.system,
+    this.themeMode = ThemeMode.light,
+    this.caregiverThemeMode = ThemeMode.light,
     this.revokedNotice = false,
     this.ready = false,
   });
@@ -87,8 +87,9 @@ Locale localeFor(String lang) => lang == 'ta-Latn'
     ? const Locale.fromSubtags(languageCode: 'ta', scriptCode: 'Latn')
     : Locale(lang);
 
-String langCode(Locale l) =>
-    l.languageCode == 'ta' && l.scriptCode == 'Latn' ? 'ta-Latn' : l.languageCode;
+String langCode(Locale l) => l.languageCode == 'ta' && l.scriptCode == 'Latn'
+    ? 'ta-Latn'
+    : l.languageCode;
 
 class SessionController extends Notifier<SessionState> {
   @override
@@ -114,7 +115,11 @@ class SessionController extends Notifier<SessionState> {
       patientId: prefs.getString('cg_patient'),
       devicePatientId: prefs.getString('device_patient'),
       devicePatientName: prefs.getString('device_patient_name'),
-      patientLocale: localeFor(prefs.getString('patient_lang') ?? 'ta-Latn'),
+      patientLocale: localeFor(
+        prefs.getString('patient_lang') == 'ta-Latn'
+            ? 'ta'
+            : prefs.getString('patient_lang') ?? 'ta',
+      ),
       uiLocale: Locale(uiLangCode ?? 'en'),
       aiConfigured: aiConfigured,
       aiConfiguredKnown: aiConfigured,

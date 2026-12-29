@@ -1,5 +1,4 @@
 import 'package:aunim/core/theme.dart';
-import 'package:aunim/core/session.dart';
 import 'package:aunim/features/caregiver/providers.dart';
 import 'package:aunim/features/caregiver/settings_page.dart';
 import 'package:aunim/features/patient/settings_page.dart';
@@ -64,24 +63,7 @@ void main() {
     expect(outlined.height, greaterThanOrEqualTo(PatientTokens.touchMin));
   });
 
-  test('caregiver theme toggle updates and persists light/dark mode', () async {
-    SharedPreferences.setMockInitialValues({});
-    final container = ProviderContainer();
-    addTearDown(container.dispose);
-
-    final controller = container.read(sessionProvider.notifier);
-    await controller.setCaregiverThemeMode(ThemeMode.dark);
-    expect(container.read(sessionProvider).caregiverThemeMode, ThemeMode.dark);
-
-    await controller.setCaregiverThemeMode(ThemeMode.light);
-    expect(container.read(sessionProvider).caregiverThemeMode, ThemeMode.light);
-    final preferences = await SharedPreferences.getInstance();
-    expect(preferences.getString('caregiver_theme'), ThemeMode.light.name);
-  });
-
-  testWidgets('caregiver Settings switch changes the app to dark mode', (
-    tester,
-  ) async {
+  testWidgets('caregiver Settings has no theme switch', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final container = ProviderContainer(
       overrides: [
@@ -113,13 +95,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final toggle = find.byType(Switch);
-    expect(toggle, findsOneWidget);
-    expect(tester.widget<Switch>(toggle).value, isFalse);
-    await tester.tap(toggle);
-    await tester.pumpAndSettle();
-
-    expect(container.read(sessionProvider).caregiverThemeMode, ThemeMode.dark);
+    expect(find.byType(Switch), findsNothing);
   });
 
   testWidgets('all patient strings exist in ta, en and ta-Latn', (

@@ -133,7 +133,9 @@ class _AunimAppState extends ConsumerState<AunimApp>
       try {
         await DeviceService.instance.wipe();
         if (mounted) {
-          await ref.read(sessionProvider.notifier).deviceUnpaired(revoked: true);
+          await ref
+              .read(sessionProvider.notifier)
+              .deviceUnpaired(revoked: true);
         }
       } finally {
         _handlingRevocation = false;
@@ -217,13 +219,7 @@ class _AunimAppState extends ConsumerState<AunimApp>
         textScale: patient ? s.textScale : 1.0,
         patient: patient,
       ),
-      darkTheme: buildTheme(
-        brightness: Brightness.dark,
-        textScale: patient ? s.textScale : 1.0,
-        patient: patient,
-      ),
-      themeMode: patient ? s.themeMode : s.caregiverThemeMode,
-      // Screen text follows the launch-screen Tamil/English choice; ta-Latn (Thanglish) stays voice-only.
+      themeMode: ThemeMode.light,
       locale: s.uiLocale,
       supportedLocales: L10n.supportedLocales,
       localizationsDelegates: const [

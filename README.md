@@ -37,7 +37,7 @@ A familiar name or story can provide a starting point for a family conversation.
 | **Bulbul v4 Flash** | Synthesizes spoken replies, with device speech as a fallback | [Speech adapters](backend/aunim/ai_gateway/adapters/speech.py), [pipeline](backend/aunim/ai_gateway/pipeline.py) |
 | **Mayura / Sarvam Translate** | Drafts translations for caregiver review | [Memory routes](backend/aunim/memories/router.py), [pipeline](backend/aunim/ai_gateway/pipeline.py) |
 
-The conversation selector supports Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu, English and Thanglish. Interface localization covers Tamil and English. Supported language selection and code-mixed input are implemented; live quality across every language has not been independently validated.
+The conversation selector supports Bengali, Gujarati, Hindi, Kannada, Malayalam, Marathi, Odia, Punjabi, Tamil, Telugu and English. Tamil and English speech can still contain mixed words. Interface localization covers Tamil and English. Supported language selection and code-mixed input are implemented; live quality across every language has not been independently validated.
 
 ### Architecture
 
@@ -58,7 +58,7 @@ The backend holds the Sarvam key. Set `AUNIM_SARVAM_API_KEY` on the backend and 
 | Sarvam depth | Speech recognition, dialogue, speech synthesis and reviewed translation are integrated in the main workflow. Product code links are listed above. |
 | Usefulness | The Call Family More workflow connects familiar stories and contacts with daily care support. |
 | Originality | Caregiver-reviewed personal context and multilingual recall are combined with a patient-friendly interface. |
-| Polish | Separate role navigation, large patient touch targets, light/dark themes, setup instructions and recorded demos are available. |
+| Polish | Separate role navigation, large patient touch targets, a consistent light theme, setup instructions and recorded demos are available. |
 
 Sarvam lists five project questions worth up to 10 points each. The leaderboard contributes 10% of the final score and judges review the submission for the remaining 90%. See the [official FAQ](https://www.sarvam.ai/year-end-hackathon/faq) and [scoring page](https://www.sarvam.ai/year-end-hackathon#points).
 

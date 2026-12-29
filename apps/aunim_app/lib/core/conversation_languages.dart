@@ -11,5 +11,4 @@ const conversationLanguages = <String, String>{
   'ta': 'தமிழ் · Tamil',
   'te': 'తెలుగు · Telugu',
   'en': 'English',
-  'ta-Latn': 'Thanglish',
 };

@@ -30,7 +30,7 @@ class _ReportsPageState extends ConsumerState<ReportsPage> {
     );
     final weekly = ref.watch(apiGet(pp(widget.patient, '/reports/weekly')));
     return CgPage(
-      title: 'Reports & insights',
+      title: 'Care Summary',
       subtitle: 'Counts of what was recorded. Not a clinical assessment.',
       showHeader: false,
       actions: [

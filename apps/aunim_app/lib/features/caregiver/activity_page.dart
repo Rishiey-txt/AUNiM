@@ -28,34 +28,10 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
       '/timeline?date=${DateFormat('yyyy-MM-dd').format(_day)}',
     );
     return CgPage(
-      title: 'Activity timeline',
+      title: 'Daily Timeline',
       subtitle: 'What was recorded, and by whom',
       showHeader: false,
       actions: [
-        IconButton(
-          onPressed: () =>
-              setState(() => _day = _day.subtract(const Duration(days: 1))),
-          icon: const Icon(Icons.chevron_left),
-        ),
-        OutlinedButton(
-          onPressed: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _day,
-              firstDate: DateTime(2020),
-              lastDate: DateTime.now(),
-            );
-            if (d != null) setState(() => _day = d);
-          },
-          child: Text(DateFormat('EEE, d MMM').format(_day)),
-        ),
-        IconButton(
-          onPressed:
-              _day.isBefore(DateTime.now().subtract(const Duration(hours: 12)))
-              ? () => setState(() => _day = _day.add(const Duration(days: 1)))
-              : null,
-          icon: const Icon(Icons.chevron_right),
-        ),
         if (canWrite(widget.patient))
           FilledButton.icon(
             onPressed: () async {
@@ -66,61 +42,101 @@ class _ActivityPageState extends ConsumerState<ActivityPage> {
             label: const Text('Log meal'),
           ),
       ],
-      child: ref
-          .watch(apiGet(path))
-          .when(
-            loading: () => const LoadingView(),
-            error: (e, _) =>
-                ErrorView(e, onRetry: () => ref.invalidate(apiGet(path))),
-            data: (d) {
-              final t = d as Json;
-              final items = (t['items'] as List).cast<Json>();
-              final gaps = (t['not_recorded'] as List).cast<Json>();
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (gaps.isNotEmpty)
-                    AppCard(
-                      color: context.tint,
-                      child: Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          Text(
-                            'Not recorded:',
-                            style: context.text.labelMedium,
-                          ),
-                          for (final g in gaps)
-                            StatusChip(
-                              (g['meal'] as String),
-                              color: Colors.grey,
-                            ),
-                        ],
-                      ),
-                    ),
-                  const SizedBox(height: 12),
-                  AppCard(
-                    child: items.isEmpty
-                        ? const EmptyView(
-                            icon: Icons.timeline,
-                            title: 'Nothing recorded for this day',
-                          )
-                        : Column(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconButton(
+                onPressed: () => setState(
+                  () => _day = _day.subtract(const Duration(days: 1)),
+                ),
+                icon: const Icon(Icons.chevron_left),
+              ),
+              OutlinedButton(
+                onPressed: () async {
+                  final d = await showDatePicker(
+                    context: context,
+                    initialDate: _day,
+                    firstDate: DateTime(2020),
+                    lastDate: DateTime.now(),
+                  );
+                  if (d != null) setState(() => _day = d);
+                },
+                child: Text(DateFormat('EEE, d MMM').format(_day)),
+              ),
+              IconButton(
+                onPressed:
+                    _day.isBefore(
+                      DateTime.now().subtract(const Duration(hours: 12)),
+                    )
+                    ? () => setState(
+                        () => _day = _day.add(const Duration(days: 1)),
+                      )
+                    : null,
+                icon: const Icon(Icons.chevron_right),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          ref
+              .watch(apiGet(path))
+              .when(
+                loading: () => const LoadingView(),
+                error: (e, _) =>
+                    ErrorView(e, onRetry: () => ref.invalidate(apiGet(path))),
+                data: (d) {
+                  final t = d as Json;
+                  final items = (t['items'] as List).cast<Json>();
+                  final gaps = (t['not_recorded'] as List).cast<Json>();
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (gaps.isNotEmpty)
+                        AppCard(
+                          color: context.tint,
+                          child: Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
                             children: [
-                              for (final i in items) TimelineRow(item: i),
+                              Text(
+                                'Not recorded:',
+                                style: context.text.labelMedium,
+                              ),
+                              for (final g in gaps)
+                                StatusChip(
+                                  (g['meal'] as String),
+                                  color: Colors.grey,
+                                ),
                             ],
                           ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Times shown in this device\'s time zone. The patient\'s zone is ${t['timezone']}.',
-                    style: context.text.labelSmall,
-                  ),
-                ],
-              );
-            },
-          ),
+                        ),
+                      const SizedBox(height: 12),
+                      AppCard(
+                        child: items.isEmpty
+                            ? const EmptyView(
+                                icon: Icons.timeline,
+                                title: 'Nothing recorded for this day',
+                              )
+                            : Column(
+                                children: [
+                                  for (final i in items) TimelineRow(item: i),
+                                ],
+                              ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Times shown in this device\'s time zone. The patient\'s zone is ${t['timezone']}.',
+                        style: context.text.labelSmall,
+                      ),
+                    ],
+                  );
+                },
+              ),
+        ],
+      ),
     );
   }
 }

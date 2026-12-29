@@ -18,7 +18,7 @@ class ObservationsPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final path = pp(patient, '/observations');
     return CgPage(
-      title: 'Observations',
+      title: 'Care Notes',
       subtitle: 'Notes for the care team — not clinical assessments',
       showHeader: false,
       actions: [
