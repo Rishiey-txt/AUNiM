@@ -90,6 +90,7 @@ flutter:
     - assets/sounds/
     - assets/images/
     - assets/companion/
+    - assets/companion/headaudio/
 
   fonts:
     - family: Nunito

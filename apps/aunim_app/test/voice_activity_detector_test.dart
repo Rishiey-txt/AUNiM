@@ -2,6 +2,18 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:aunim/services/voice_activity_detector.dart';
 
 void main() {
+  test('ambient noise does not hold recording open after speech', () {
+    final detector = VoiceActivityDetector(calibrateNoise: true);
+    detector.sample(-32, const Duration(milliseconds: 50));
+    detector.sample(-30, const Duration(milliseconds: 200));
+    expect(detector.effectiveThreshold, -22);
+    detector.sample(-12, const Duration(milliseconds: 400));
+    detector.sample(-12, const Duration(milliseconds: 600));
+    expect(detector.heardSpeech, isTrue);
+    expect(detector.sample(-30, const Duration(milliseconds: 700)), isFalse);
+    expect(detector.sample(-30, const Duration(milliseconds: 1900)), isTrue);
+  });
+
   test('digital silence ends recording after a short utterance', () {
     final detector = VoiceActivityDetector();
     detector.sample(-20, Duration.zero);

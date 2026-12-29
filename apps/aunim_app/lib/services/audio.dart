@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:record/record.dart';
@@ -11,7 +12,11 @@ import 'package:speech_to_text/speech_to_text.dart';
 import '../core/api.dart';
 import 'voice_activity_detector.dart';
 import 'avatar_speech.dart';
+import 'acoustic_visemes.dart';
 import 'speech_envelope.dart';
+
+List<(int, Viseme)>? _analyzeVisemes((Uint8List, Uint8List) input) =>
+    AcousticVisemes.analyze(input.$1, input.$2);
 
 class Recording {
   Recording(this.bytes, this.mime, this.durationMs);
@@ -38,6 +43,7 @@ class AudioService {
   final avatarMouth = ValueNotifier<MouthPose>(restingMouth);
   int _outputGeneration = 0;
   final playbackActive = ValueNotifier(false);
+  Future<Uint8List>? _visemeModel;
   Timer? _deviceMouthTimer;
   bool _deviceVoiceActive = false;
 
@@ -133,14 +139,34 @@ class AudioService {
           .fetchBytes(url)
           .timeout(const Duration(seconds: 20));
       if (identical(_playDone, done) && bytes.isNotEmpty) {
-        final envelope = cueTrack == null
-            ? SpeechEnvelope.fromWav(bytes)
-            : null;
+        var track = cueTrack;
+        if (track == null) {
+          try {
+            _visemeModel ??= rootBundle
+                .load('assets/companion/headaudio/model-en-mixed.bin')
+                .then(
+                  (data) => data.buffer.asUint8List(
+                    data.offsetInBytes,
+                    data.lengthInBytes,
+                  ),
+                );
+            final model = await _visemeModel!;
+            final cues = await compute(_analyzeVisemes, (
+              Uint8List.fromList(bytes),
+              model,
+            )).timeout(const Duration(seconds: 5));
+            track = AvatarCueTrack.fromAcoustic(cues);
+          } catch (_) {
+            // Keep playback available if model loading or analysis fails.
+          }
+        }
+        if (!identical(_playDone, done)) return false;
+        final envelope = track == null ? SpeechEnvelope.fromWav(bytes) : null;
         avatarMouth.value = restingMouth;
         positions = _player.onPositionChanged.listen((position) {
           if (identical(_playDone, done)) {
             avatarMouth.value =
-                cueTrack?.at(position) ?? envelopePose(envelope, position);
+                track?.at(position) ?? envelopePose(envelope, position);
           }
         });
         await _player.play(BytesSource(Uint8List.fromList(bytes)));
@@ -303,7 +329,10 @@ class AudioService {
       path: path,
     );
     final done = Completer<void>();
-    final detector = VoiceActivityDetector(silence: silence);
+    final detector = VoiceActivityDetector(
+      silence: silence,
+      calibrateNoise: true,
+    );
     final clock = Stopwatch()..start();
     final initialSilence = Timer(const Duration(seconds: 8), () {
       if (!detector.heardSpeech && !done.isCompleted) done.complete();

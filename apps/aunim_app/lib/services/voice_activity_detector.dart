@@ -3,11 +3,17 @@
 class VoiceActivityDetector {
   VoiceActivityDetector({
     this.thresholdDb = -38,
+    this.calibrateNoise = false,
     this.onset = const Duration(milliseconds: 150),
     this.silence = const Duration(milliseconds: 1200),
   });
 
   final double thresholdDb;
+  final bool calibrateNoise;
+  double? _noiseFloor;
+  double get effectiveThreshold => calibrateNoise && _noiseFloor != null
+      ? (_noiseFloor! + 10).clamp(-50.0, -18.0)
+      : thresholdDb;
   final Duration onset;
   final Duration silence;
   Duration? _voiceSince;
@@ -20,7 +26,15 @@ class VoiceActivityDetector {
     // Ignoring it prevents an utterance from ever reaching its silence timeout.
     if (db.isNaN || db == double.infinity) return false;
     if (db == double.negativeInfinity) db = -120;
-    if (db > thresholdDb) {
+    if (calibrateNoise && elapsed < const Duration(milliseconds: 350)) {
+      if (db > -85) {
+        _noiseFloor = _noiseFloor == null || db < _noiseFloor!
+            ? db
+            : _noiseFloor;
+      }
+      return false;
+    }
+    if (db > effectiveThreshold) {
       _voiceSince ??= elapsed;
       if (elapsed - _voiceSince! >= onset) heardSpeech = true;
       _quietSince = null;

@@ -10,6 +10,9 @@ class AvatarCueTrack {
   AvatarCueTrack._(this.cues);
   final List<(int, Viseme)> cues;
 
+  static AvatarCueTrack? fromAcoustic(List<(int, Viseme)>? cues) =>
+      cues == null || cues.isEmpty ? null : AvatarCueTrack._(cues);
+
   static AvatarCueTrack? parse(Object? data) {
     if (data is! Map || data['version'] != 1 || data['cues'] is! List) {
       return null;
